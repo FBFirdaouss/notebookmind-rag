@@ -3,11 +3,12 @@
 **Assistant pedagogique RAG + GraphRAG pour etudiants.** Importez jusqu'a 4 documents PDF/DOCX
 par notebook, interrogez-les, obtenez des reponses sourcees, et explorez le graphe des concepts.
 
-> **Statut : etape 7/12 — GraphRAG.** Authentification JWT, notebooks (CRUD, isolation, quota
-> atomique de 4 documents), import documentaire (PDF/DOCX, GridFS, extraction, chunking),
+> **Statut : etape 8/12 — retrieval hybride.** Authentification JWT, notebooks (CRUD, isolation,
+> quota atomique de 4 documents), import documentaire (PDF/DOCX, GridFS, extraction, chunking),
 > embeddings Gemini, index ChromaDB, ingestion asynchrone, chat RAG source avec memoire, citations
-> et refus explicite, puis extraction et exploration du graphe avec chat `GRAPH_RAG` sont
-> implementes et testes. Hybride, Web, Mobile et RAGAS arrivent dans les etapes suivantes.
+> et refus explicite, extraction et exploration du graphe, puis fusion hybride RRF et comparaison
+> des trois modes sont implementes et testes. Web, Mobile et RAGAS arrivent dans les etapes
+> suivantes.
 
 ---
 
@@ -76,12 +77,12 @@ Tests :
 ```powershell
 $env:JAVA_HOME='C:\Program Files\Java\jdk-21'
 
-# Tests unitaires + contexte Spring (74 tests)
+# Tests unitaires + contexte Spring (78 tests)
 mvn -f backend/pom.xml test
 
 # Tests unitaires + integration MongoDB/GridFS/Chroma via failsafe
 # (AuthFlowIT, NotebookFlowIT, DocumentFlowIT, ChatFlowIT, GraphFlowIT,
-#  ChromaVectorStoreIT : 30 tests + 1 ignore si Chroma est arrete)
+#  HybridFlowIT, ChromaVectorStoreIT : 32 tests + 1 ignore si Chroma est arrete)
 mvn -f backend/pom.xml verify
 ```
 
@@ -224,6 +225,38 @@ hors graphe renvoie le refus type. Si le graphe n'est pas encore `INDEXED`, la r
 `FAILED` avec `errorCode=GRAPH_NOT_INDEXED` : relancez la reindexation. Le detail est dans
 [`docs/12-graph-rag.md`](docs/12-graph-rag.md).
 
+### Verifier l'hybride et comparer les modes manuellement
+
+```powershell
+$token = $auth.accessToken
+$headers = @{ Authorization = "Bearer $token" }
+
+# 1. Question en mode HYBRID (necessite des documents READY)
+$ask = Invoke-RestMethod -Method Post `
+  -Uri "http://localhost:8080/api/v1/conversations/$($conversation.id)/messages" `
+  -Headers $headers -ContentType 'application/json' `
+  -Body (@{
+      question = 'Que garantit le protocole TCP ?'
+      mode = 'HYBRID'
+      clientRequestId = [guid]::NewGuid().ToString()
+  } | ConvertTo-Json)
+
+# Poller jusqu'a COMPLETED comme pour RAG / GRAPH_RAG
+Invoke-RestMethod -Uri "http://localhost:8080/api/v1/conversations/$($conversation.id)/messages/$($ask.answer.id)" `
+  -Headers $headers
+
+# 2. Comparer les preuves des trois modes (synchrone, sans generation LLM)
+Invoke-RestMethod -Method Post `
+  -Uri "http://localhost:8080/api/v1/notebooks/$($notebook.id)/retrieval/compare" `
+  -Headers $headers -ContentType 'application/json' `
+  -Body (@{ question = 'Que garantit le protocole TCP ?' } | ConvertTo-Json)
+```
+
+Resultat attendu : le chat `HYBRID` repond avec des sources issues de la fusion RRF (ou se rabat
+proprement sur le vectoriel si le graphe n'est pas `INDEXED`). La comparaison renvoie trois entrees
+`RAG`, `GRAPH_RAG`, `HYBRID`, chacune avec son statut, ses passages, ses faits et sa latence. Le
+detail est dans [`docs/13-hybrid-rag.md`](docs/13-hybrid-rag.md).
+
 ---
 
 ## 4. Configuration
@@ -293,7 +326,9 @@ Le chat est **asynchrone des la phase 1** :
 5. `clientRequestId` est unique par conversation : un rejeu renvoie **200** avec les memes
    identifiants, sans creer de doublon.
 6. Les messages en cours sont marques `FAILED` au redemarrage (aucune reponse fantome).
-7. Les modes `RAG` et `GRAPH_RAG` sont acceptes ; `HYBRID` renvoie `400` jusqu'a l'etape 8.
+7. Les trois modes `RAG`, `GRAPH_RAG` et `HYBRID` sont acceptes ; le mode est conserve sur la
+   question et la reponse. `HYBRID` se rabat explicitement sur une source disponible si l'autre
+   manque (voir [`docs/13-hybrid-rag.md`](docs/13-hybrid-rag.md)).
 
 Ce contrat fonctionne a l'identique sur Web et Mobile, sans dependance au streaming HTTP.
 Le streaming token par token pourra etre ajoute plus tard pour le Web.
@@ -311,7 +346,7 @@ Le streaming token par token pourra etre ajoute plus tard pour le Web.
 | 5 | Gemini embeddings, ChromaDB, ingestion asynchrone | **Termine** |
 | 6 | Chat RAG asynchrone, memoire, citations, refus | **Termine** |
 | 7 | GraphRAG : extraction, resolution, exploration | **Termine** |
-| 8 | Hybrid Retrieval (RRF) + comparaison des modes | A faire |
+| 8 | Hybrid Retrieval (RRF) + comparaison des modes | **Termine** |
 | 9 | Frontend Web React | A faire |
 | 10 | Application Mobile Expo | A faire |
 | 11 | Evaluation RAGAS + rapports | A faire |
@@ -326,9 +361,11 @@ Le streaming token par token pourra etre ajoute plus tard pour le Web.
 - Erreurs 5xx sans stack trace ; `traceId` renvoye dans l'en-tete `X-Request-Id`.
 - Upload : type reel Tika (magic bytes), taille (15 Mo), SHA-256 anti-doublon et quota backend.
 - Isolation stricte `ownerId` / `notebookId`, verifiee par `NotebookFlowIT`, `DocumentFlowIT`,
-  `ChatFlowIT` et `GraphFlowIT` (404 pour un compte etranger, jamais 403).
+  `ChatFlowIT`, `GraphFlowIT` et `HybridFlowIT` (404 pour un compte etranger, jamais 403), y
+  compris sur l'API de comparaison des modes.
 - Citations validees cote serveur : marqueurs inventes supprimes, aucune page fabriquee, refus
-  explicite apres une relance stricte ; GraphRAG ne bascule jamais sur le vectoriel.
+  explicite apres une relance stricte ; GraphRAG ne bascule jamais sur le vectoriel, et l'hybride
+  ne conserve que les faits dont un passage de preuve a survecu au budget.
 - Suppression d'un notebook : documents, chunks, fichiers GridFS, collection Chroma,
   conversations, messages, noeuds et aretes du graphe nettoyes avant le notebook.
 - Secrets uniquement en variables d'environnement.
@@ -336,4 +373,5 @@ Le streaming token par token pourra etre ajoute plus tard pour le Web.
 Documentation detaillee : [`docs/01-architecture.md`](docs/01-architecture.md),
 [`docs/07-security.md`](docs/07-security.md), [`docs/08-notebooks.md`](docs/08-notebooks.md),
 [`docs/09-documents.md`](docs/09-documents.md), [`docs/10-ingestion.md`](docs/10-ingestion.md),
-[`docs/11-chat-rag.md`](docs/11-chat-rag.md), [`docs/12-graph-rag.md`](docs/12-graph-rag.md).
+[`docs/11-chat-rag.md`](docs/11-chat-rag.md), [`docs/12-graph-rag.md`](docs/12-graph-rag.md),
+[`docs/13-hybrid-rag.md`](docs/13-hybrid-rag.md).

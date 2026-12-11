@@ -2,7 +2,6 @@ package com.notebookmind.chat;
 
 import com.notebookmind.chat.dto.AskQuestionRequest;
 import com.notebookmind.chat.dto.CreateConversationRequest;
-import com.notebookmind.common.error.AppException;
 import com.notebookmind.common.error.ConflictException;
 import com.notebookmind.common.error.ErrorCode;
 import com.notebookmind.common.error.NotFoundException;
@@ -118,8 +117,9 @@ public class ConversationService {
      * Enregistre la question et cree le message assistant en attente, puis soumet le traitement
      * asynchrone.
      *
-     * <p>A cette etape, {@code RAG} et {@code GRAPH_RAG} sont disponibles. Le mode
-     * {@code HYBRID} est refuse explicitement au lieu de renvoyer une reponse non fondee.</p>
+     * <p>Les trois modes {@code RAG}, {@code GRAPH_RAG} et {@code HYBRID} sont disponibles. Le
+     * mode retenu est enregistre sur la question et sur la reponse, ce qui permet de comparer les
+     * resultats sans ambiguite.</p>
      */
     public AskOutcome ask(String ownerId,
                           String notebookId,
@@ -127,13 +127,6 @@ public class ConversationService {
                           AskQuestionRequest request) {
         notebookService.requireOwned(ownerId, notebookId);
         Conversation conversation = requireOwned(ownerId, notebookId, conversationId);
-
-        if (request.mode() == ChatMode.HYBRID) {
-            throw new AppException(
-                    ErrorCode.VALIDATION_FAILED,
-                    "Le mode HYBRID n'est pas encore disponible. "
-                            + "Utilisez le mode RAG ou GRAPH_RAG.");
-        }
 
         String clientRequestId = normalizeClientRequestId(request.clientRequestId());
         Optional<ConversationMessage> existingQuestion =

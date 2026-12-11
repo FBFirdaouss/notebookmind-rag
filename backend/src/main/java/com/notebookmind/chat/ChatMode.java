@@ -3,8 +3,8 @@ package com.notebookmind.chat;
 /**
  * Mode de recuperation demande pour un message.
  *
- * <p>Le contrat expose les trois modes des le depart. {@link #RAG} et {@link #GRAPH_RAG} sont
- * implementes ; {@link #HYBRID} est refuse explicitement tant que la fusion RRF n'existe pas.</p>
+ * <p>Les trois modes sont implementes : {@link #RAG} (vectoriel), {@link #GRAPH_RAG}
+ * (graphe seul, sans repli vectoriel) et {@link #HYBRID} (fusion RRF des deux sources).</p>
  */
 public enum ChatMode {
     RAG,

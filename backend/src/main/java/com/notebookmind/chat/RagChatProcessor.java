@@ -11,6 +11,8 @@ import com.notebookmind.notebook.Notebook;
 import com.notebookmind.notebook.NotebookRepository;
 import com.notebookmind.rag.ChatTurn;
 import com.notebookmind.rag.CitationValidator;
+import com.notebookmind.rag.HybridEvidence;
+import com.notebookmind.rag.HybridRetrievalService;
 import com.notebookmind.rag.RagPromptBuilder;
 import com.notebookmind.rag.RetrievedPassage;
 import com.notebookmind.rag.VectorRetrievalService;
@@ -67,6 +69,7 @@ public class RagChatProcessor {
     private final NotebookRepository notebookRepository;
     private final VectorRetrievalService retrievalService;
     private final GraphRetrievalService graphRetrievalService;
+    private final HybridRetrievalService hybridRetrievalService;
     private final ObjectProvider<ChatModel> chatModels;
     private final MongoTemplate mongoTemplate;
     private final AppProperties properties;
@@ -79,6 +82,7 @@ public class RagChatProcessor {
                             NotebookRepository notebookRepository,
                             VectorRetrievalService retrievalService,
                             GraphRetrievalService graphRetrievalService,
+                            HybridRetrievalService hybridRetrievalService,
                             ObjectProvider<ChatModel> chatModels,
                             MongoTemplate mongoTemplate,
                             AppProperties properties,
@@ -88,6 +92,7 @@ public class RagChatProcessor {
         this.notebookRepository = notebookRepository;
         this.retrievalService = retrievalService;
         this.graphRetrievalService = graphRetrievalService;
+        this.hybridRetrievalService = hybridRetrievalService;
         this.chatModels = chatModels;
         this.mongoTemplate = mongoTemplate;
         this.properties = properties;
@@ -130,6 +135,7 @@ public class RagChatProcessor {
             List<RetrievedPassage> passages;
             List<GraphFact> graphFacts = List.of();
             boolean graphMode = assistant.getMode() == ChatMode.GRAPH_RAG;
+            boolean hybridMode = assistant.getMode() == ChatMode.HYBRID;
             if (graphMode) {
                 if (notebook.getGraphStatus() != GraphStatus.INDEXED) {
                     fail(assistant.getId(), ErrorCode.GRAPH_NOT_INDEXED.name(),
@@ -146,6 +152,16 @@ public class RagChatProcessor {
                 }
                 passages = evidence.passages();
                 graphFacts = evidence.facts();
+            } else if (hybridMode) {
+                HybridEvidence evidence =
+                        hybridRetrievalService.retrieve(notebook, question.getContent());
+                if (evidence.isEmpty()) {
+                    finish(assistant.getId(), MessageStatus.COMPLETED, RagPromptBuilder.NO_ANSWER,
+                            List.of(), false, null, null, null, now);
+                    return;
+                }
+                passages = evidence.passages();
+                graphFacts = evidence.facts();
             } else {
                 passages = retrievalService.retrieve(notebook, question.getContent());
                 if (passages.isEmpty()) {
@@ -154,6 +170,7 @@ public class RagChatProcessor {
                     return;
                 }
             }
+            boolean graphContext = graphMode || hybridMode;
 
             markGenerating(assistant.getId(), now);
 
@@ -167,7 +184,7 @@ public class RagChatProcessor {
 
             List<ChatTurn> history = history(question);
             ChatResponse response = model.chat(ChatRequest.builder()
-                    .messages(graphMode
+                    .messages(graphContext
                             ? promptBuilder.buildGraph(
                                     question.getContent(), passages, graphFacts, history)
                             : promptBuilder.build(question.getContent(), passages, history))
@@ -179,7 +196,7 @@ public class RagChatProcessor {
                 log.info("Message {} : aucune citation valide, relance stricte unique.",
                         assistant.getId());
                 response = model.chat(ChatRequest.builder()
-                        .messages(graphMode
+                        .messages(graphContext
                                 ? promptBuilder.buildGraphRetry(
                                         question.getContent(), passages, graphFacts, history)
                                 : promptBuilder.buildRetry(

@@ -197,18 +197,20 @@ class ChatFlowIT {
     }
 
     @Test
-    void shouldRejectHybridModeUntilItIsImplemented() throws Exception {
+    void shouldAcceptHybridModeAndRefuseWithoutEvidence() throws Exception {
         String token = register("modes@test.local").get("accessToken").asText();
         String notebookId = createNotebook(token, "Modes");
         String conversationId = createConversation(token, notebookId, null);
 
-        askExpecting(token, conversationId, "Question hybride", "HYBRID", "req-hybrid")
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
+        JsonNode asked = ask(token, conversationId, "Question hybride", "HYBRID", "req-hybrid");
+        JsonNode answer = awaitMessage(token, conversationId,
+                asked.at("/answer/id").asText(), "COMPLETED");
 
-        assertThat(messageRepository.countByConversationId(conversationId)).isZero();
-        assertThat(getConversation(token, notebookId, conversationId)
-                .get("messageCount").asInt()).isZero();
+        assertThat(answer.get("mode").asText()).isEqualTo("HYBRID");
+        assertThat(answer.get("grounded").asBoolean()).isFalse();
+        assertThat(answer.get("content").asText()).isEqualTo(RagPromptBuilder.NO_ANSWER);
+        assertThat(answer.get("sources")).isEmpty();
+        assertThat(messageRepository.countByConversationId(conversationId)).isEqualTo(2);
     }
 
     @Test
