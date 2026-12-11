@@ -1,6 +1,7 @@
 package com.notebookmind.security;
 
 import com.notebookmind.common.config.AppProperties;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -11,6 +12,7 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
@@ -18,14 +20,11 @@ import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import java.util.List;
 
 /**
- * Configuration de securite de base.
+ * Configuration de securite.
  *
  * <p>Le backend est stateless : aucune session HTTP, aucun formulaire. Les routes publiques
- * sont limitees a la sante, a la documentation OpenAPI et (a l'etape 2) aux endpoints
- * d'authentification. Toutes les autres requetes exigent un JWT.</p>
- *
- * <p>Note d'implementation : le filtre JWT et le UserDetailsService sont ajoutes a l'etape 2.
- * En attendant, les routes protegees repondent 401, ce qui est le comportement attendu.</p>
+ * sont limitees a la sante, a la documentation OpenAPI et aux endpoints d'authentification.
+ * Toutes les autres requetes exigent un access token JWT valide.</p>
  */
 @Configuration
 @EnableMethodSecurity
@@ -44,6 +43,7 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http,
+                                                   JwtAuthenticationFilter jwtAuthenticationFilter,
                                                    RestAuthenticationEntryPoint authenticationEntryPoint,
                                                    RestAccessDeniedHandler accessDeniedHandler,
                                                    CorsConfigurationSource corsConfigurationSource) throws Exception {
@@ -57,11 +57,25 @@ public class SecurityConfig {
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers(PUBLIC_ENDPOINTS).permitAll()
+                        .requestMatchers("/api/v1/auth/**").permitAll()
                         .anyRequest().authenticated())
+                .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
                 .httpBasic(AbstractHttpConfigurer::disable)
                 .formLogin(AbstractHttpConfigurer::disable)
                 .logout(AbstractHttpConfigurer::disable);
         return http.build();
+    }
+
+    /**
+     * Empeche Spring Boot d'enregistrer le filtre JWT une seconde fois au niveau du conteneur
+     * servlet : il doit uniquement s'executer dans la chaine Spring Security.
+     */
+    @Bean
+    public FilterRegistrationBean<JwtAuthenticationFilter> jwtAuthenticationFilterRegistration(
+            JwtAuthenticationFilter filter) {
+        FilterRegistrationBean<JwtAuthenticationFilter> registration = new FilterRegistrationBean<>(filter);
+        registration.setEnabled(false);
+        return registration;
     }
 
     @Bean

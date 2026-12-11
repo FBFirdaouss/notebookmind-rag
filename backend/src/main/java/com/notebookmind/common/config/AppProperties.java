@@ -28,8 +28,7 @@ public record AppProperties(
         @Valid Ai ai,
         @Valid Ingestion ingestion,
         @Valid Rag rag,
-        @Valid Graph graph,
-        @Valid Security security
+        @Valid Graph graph
 ) {
 
     public record Cors(@NotEmpty List<String> allowedOrigins) {
@@ -89,19 +88,5 @@ public record AppProperties(
             @Min(1) int maxRelationsPerChunk,
             boolean autoIndex
     ) {
-    }
-
-    public record Security(@Valid Jwt jwt, @Valid Eval eval) {
-    }
-
-    public record Jwt(
-            @NotBlank String issuer,
-            @NotNull Duration accessTokenTtl,
-            @NotNull Duration refreshTokenTtl,
-            String secret
-    ) {
-    }
-
-    public record Eval(String token) {
     }
 }

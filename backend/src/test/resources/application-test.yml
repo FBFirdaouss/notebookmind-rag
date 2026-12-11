@@ -1,0 +1,14 @@
+spring:
+  data:
+    mongodb:
+      uri: mongodb://localhost:27017/notebookmind_test
+      auto-index-creation: true
+
+app:
+  security:
+    jwt:
+      issuer: notebookmind-test
+      # Cle de test uniquement : 32 octets "0123456789abcdef0123456789abcdef" en Base64.
+      secret: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
+      access-token-ttl: 15m
+      refresh-token-ttl: 7d

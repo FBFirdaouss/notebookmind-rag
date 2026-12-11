@@ -29,6 +29,7 @@ public enum ErrorCode {
     TOKEN_EXPIRED(HttpStatus.UNAUTHORIZED, "Jeton expire", "token-expired"),
     TOKEN_INVALID(HttpStatus.UNAUTHORIZED, "Jeton invalide", "token-invalid"),
     EMAIL_ALREADY_USED(HttpStatus.CONFLICT, "Email deja utilise", "email-already-used"),
+    USER_NOT_FOUND(HttpStatus.NOT_FOUND, "Compte introuvable", "user-not-found"),
 
     // Notebooks et documents
     NOTEBOOK_NOT_FOUND(HttpStatus.NOT_FOUND, "Notebook introuvable", "notebook-not-found"),

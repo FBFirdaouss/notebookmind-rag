@@ -3,9 +3,9 @@
 **Assistant pedagogique RAG + GraphRAG pour etudiants.** Importez jusqu'a 4 documents PDF/DOCX
 par notebook, interrogez-les, obtenez des reponses sourcees, et explorez le graphe des concepts.
 
-> **Statut : etape 1/12 — socle backend.** Le backend demarre, MongoDB est configure, les erreurs
-> sont normalisees (RFC 7807), OpenAPI est expose. Les modules IA, Web, Mobile et RAGAS arrivent
-> dans les etapes suivantes. Aucune fonctionnalite n'est annoncee comme terminee avant de l'etre.
+> **Statut : etape 2/12 — authentification JWT.** Inscription, connexion, rafraichissement
+> rotatif, deconnexion et profil protege sont implementes et testes. Les notebooks, documents,
+> pipelines IA, Web, Mobile et RAGAS arrivent dans les etapes suivantes.
 
 ---
 
@@ -14,6 +14,7 @@ par notebook, interrogez-les, obtenez des reponses sourcees, et explorez le grap
 | Couche | Technologies |
 |---|---|
 | Backend | Java 21, Spring Boot 3.5.16, Spring Security, Validation, Actuator |
+| Auth | JWT access 15 min, refresh opaque rotatif 7 j (hache SHA-256), BCrypt 12 |
 | IA | LangChain4j 1.25.0, Gemini (`gemini-2.5-flash`), embeddings `gemini-embedding-001` |
 | Donnees | MongoDB 9.x (metier + graphe + GridFS), ChromaDB 1.5.9 (vecteurs) |
 | Extraction | Apache Tika 4.3.0, PDFBox 3.0.8 (pages), POI 6.0.0 (DOCX) |
@@ -68,8 +69,29 @@ Tests :
 
 ```powershell
 $env:JAVA_HOME='C:\Program Files\Java\jdk-21'
+
+# Tests unitaires + contexte Spring (28 tests)
 mvn -f backend/pom.xml test
+
+# Tests unitaires + integration MongoDB via failsafe (AuthFlowIT)
+mvn -f backend/pom.xml verify
 ```
+
+> Les tests d'integration utilisent la base `notebookmind_test` et necessitent MongoDB demarre.
+
+### Verifier l'authentification manuellement
+
+```powershell
+$body = @{ email = 'demo@test.local'; password = 'MotDePasse123'; displayName = 'Demo' } | ConvertTo-Json
+$auth = Invoke-RestMethod -Method Post -Uri http://localhost:8080/api/v1/auth/register `
+        -ContentType 'application/json' -Body $body
+$auth.accessToken
+
+Invoke-RestMethod -Uri http://localhost:8080/api/v1/users/me `
+        -Headers @{ Authorization = "Bearer $($auth.accessToken)" }
+```
+
+Resultat attendu : un `accessToken`, un `refreshToken`, puis le profil `demo@test.local`.
 
 ---
 
@@ -110,8 +132,9 @@ Detail du backend :
 ```
 com.notebookmind
 ├── common/       configuration, erreurs RFC 7807, utilitaires, pagination
-├── security/     filtre JWT, entry points, CORS (etape 2)
-├── user/         comptes (etape 2)
+├── security/     JWT, filtre d'authentification, CORS, entry points
+│   └── auth/     inscription, login, rotation des refresh tokens
+├── user/         comptes, profil courant
 ├── notebook/     notebooks + quota de 4 documents (etape 3)
 ├── document/     upload, extraction, chunking (etape 4)
 ├── ingestion/    pipeline asynchrone + reprise (etape 5)
@@ -147,7 +170,7 @@ Le streaming token par token pourra etre ajoute plus tard pour le Web.
 | Etape | Contenu | Statut |
 |---|---|---|
 | 1 | Socle backend, MongoDB, erreurs, OpenAPI, scripts | **Termine** |
-| 2 | Authentification JWT (access + refresh rotatif) | A faire |
+| 2 | Authentification JWT (access + refresh rotatif) | **Termine** |
 | 3 | Notebooks, isolation, quota atomique de 4 documents | A faire |
 | 4 | Upload, extraction PDF/DOCX, chunking | A faire |
 | 5 | Gemini embeddings, ChromaDB, ingestion asynchrone | A faire |

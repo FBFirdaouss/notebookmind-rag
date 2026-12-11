@@ -31,13 +31,20 @@ public class RestAuthenticationEntryPoint implements AuthenticationEntryPoint {
     public void commence(HttpServletRequest request,
                          HttpServletResponse response,
                          AuthenticationException authException) throws IOException {
-        ProblemDetail problem = ProblemDetail.forStatusAndDetail(
-                ErrorCode.UNAUTHORIZED.status(),
-                "Un jeton d'acces valide est requis pour cette ressource.");
-        problem.setTitle(ErrorCode.UNAUTHORIZED.title());
-        problem.setType(URI.create("https://notebookmind.local/errors/" + ErrorCode.UNAUTHORIZED.typeSlug()));
+        Object attribute = request.getAttribute(JwtAuthenticationFilter.AUTH_ERROR_ATTRIBUTE);
+        ErrorCode code = attribute instanceof ErrorCode errorCode ? errorCode : ErrorCode.UNAUTHORIZED;
+
+        String detail = switch (code) {
+            case TOKEN_EXPIRED -> "Le jeton d'acces a expire. Utilisez le refresh token pour en obtenir un nouveau.";
+            case TOKEN_INVALID -> "Le jeton d'acces est invalide.";
+            default -> "Un jeton d'acces valide est requis pour cette ressource.";
+        };
+
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(code.status(), detail);
+        problem.setTitle(code.title());
+        problem.setType(URI.create("https://notebookmind.local/errors/" + code.typeSlug()));
         problem.setInstance(URI.create(request.getRequestURI()));
-        problem.setProperty("code", ErrorCode.UNAUTHORIZED.name());
+        problem.setProperty("code", code.name());
         problem.setProperty("traceId", Objects.requireNonNullElse(MDC.get("traceId"), "-"));
 
         response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);

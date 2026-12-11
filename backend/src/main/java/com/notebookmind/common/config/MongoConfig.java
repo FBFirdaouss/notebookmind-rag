@@ -2,9 +2,11 @@ package com.notebookmind.common.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.data.auditing.DateTimeProvider;
 import org.springframework.data.mongodb.config.EnableMongoAuditing;
 
 import java.time.Clock;
+import java.util.Optional;
 
 /**
  * Configuration MongoDB et horloge applicative.
@@ -14,11 +16,16 @@ import java.time.Clock;
  * deterministe (notamment l'expiration des refresh tokens).</p>
  */
 @Configuration
-@EnableMongoAuditing
+@EnableMongoAuditing(dateTimeProviderRef = "auditingDateTimeProvider")
 public class MongoConfig {
 
     @Bean
     public Clock clock() {
         return Clock.systemUTC();
+    }
+
+    @Bean
+    public DateTimeProvider auditingDateTimeProvider(Clock clock) {
+        return () -> Optional.of(clock.instant());
     }
 }
