@@ -1,0 +1,173 @@
+# NotebookMind
+
+**Assistant pedagogique RAG + GraphRAG pour etudiants.** Importez jusqu'a 4 documents PDF/DOCX
+par notebook, interrogez-les, obtenez des reponses sourcees, et explorez le graphe des concepts.
+
+> **Statut : etape 1/12 — socle backend.** Le backend demarre, MongoDB est configure, les erreurs
+> sont normalisees (RFC 7807), OpenAPI est expose. Les modules IA, Web, Mobile et RAGAS arrivent
+> dans les etapes suivantes. Aucune fonctionnalite n'est annoncee comme terminee avant de l'etre.
+
+---
+
+## 1. Stack technique
+
+| Couche | Technologies |
+|---|---|
+| Backend | Java 21, Spring Boot 3.5.16, Spring Security, Validation, Actuator |
+| IA | LangChain4j 1.25.0, Gemini (`gemini-2.5-flash`), embeddings `gemini-embedding-001` |
+| Donnees | MongoDB 9.x (metier + graphe + GridFS), ChromaDB 1.5.9 (vecteurs) |
+| Extraction | Apache Tika 4.3.0, PDFBox 3.0.8 (pages), POI 6.0.0 (DOCX) |
+| Web | React 19 + Vite (JavaScript) |
+| Mobile | React Native 0.89 + Expo SDK 58 (JavaScript) |
+| Evaluation | Python 3.12 + RAGAS 0.4.4 |
+
+---
+
+## 2. Prerequis
+
+- **JDK 21** — `C:\Program Files\Java\jdk-21` (le PATH peut pointer vers une JVM plus recente ;
+  les scripts forcent `JAVA_HOME` sur le JDK 21).
+- **Maven 3.9+**
+- **Node.js 22+ / npm 11+**
+- **uv** (Python 3.12 pour ChromaDB et RAGAS) : <https://docs.astral.sh/uv/>
+- **MongoDB Community 9.x** installe comme service Windows.
+- **Cle Gemini** : <https://aistudio.google.com/apikey> (requise a l'etape 5).
+
+Verification :
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\check-prerequisites.ps1
+```
+
+---
+
+## 3. Demarrage rapide (etape 1)
+
+```powershell
+# 1. Variables d'environnement
+Copy-Item .env.example .env
+# editer .env : GEMINI_API_KEY, JWT_SECRET
+
+# 2. MongoDB
+powershell -ExecutionPolicy Bypass -File .\scripts\start-mongo.ps1
+
+# 3. Backend (Java 21 force par le script)
+powershell -ExecutionPolicy Bypass -File .\scripts\start-backend.ps1
+```
+
+Resultats attendus :
+
+| URL | Resultat |
+|---|---|
+| `http://localhost:8080/actuator/health` | `{"status":"UP"}` (MongoDB inclus) |
+| `http://localhost:8080/swagger-ui.html` | documentation OpenAPI interactive |
+| `http://localhost:8080/v3/api-docs` | specification JSON |
+| `http://localhost:8080/api/v1/notebooks` | `401` ProblemDetail `UNAUTHORIZED` (protection active) |
+
+Tests :
+
+```powershell
+$env:JAVA_HOME='C:\Program Files\Java\jdk-21'
+mvn -f backend/pom.xml test
+```
+
+---
+
+## 4. Configuration
+
+Toutes les valeurs sont surchargeables par variables d'environnement (voir `.env.example` et
+`backend/src/main/resources/application.yml`). Les secrets ne sont **jamais** commites :
+`.env` et `application-local.yml` sont ignores par git.
+
+| Variable | Defaut | Role |
+|---|---|---|
+| `GEMINI_API_KEY` | — | Cle Gemini (chat + embeddings) |
+| `GEMINI_CHAT_MODEL` | `gemini-2.5-flash` | Modele de generation |
+| `GEMINI_EMBEDDING_MODEL` | `gemini-embedding-001` | Modele d'embeddings |
+| `GEMINI_EMBEDDING_DIMENSIONS` | `768` | Dimension des vecteurs |
+| `MONGODB_URI` | `mongodb://localhost:27017/notebookmind` | Base metier |
+| `JWT_SECRET` | — | Secret HMAC (>= 32 octets) |
+| `EVAL_API_TOKEN` | — | Jeton du service RAGAS |
+| `CORS_ALLOWED_ORIGINS` | `http://localhost:5173,http://localhost:8081` | Origines Web/Mobile |
+
+---
+
+## 5. Structure
+
+```
+notebookmind/
+├── backend/          Spring Boot (monolithe modulaire, package-by-feature)
+├── web/              React + Vite (etape 9)
+├── mobile/           Expo + React Native (etape 10)
+├── evaluation/       Python + RAGAS (etape 11)
+├── docs/             architecture, modele de donnees, API, runbook
+├── scripts/          demarrage local MongoDB / ChromaDB / backend
+└── .env.example
+```
+
+Detail du backend :
+
+```
+com.notebookmind
+├── common/       configuration, erreurs RFC 7807, utilitaires, pagination
+├── security/     filtre JWT, entry points, CORS (etape 2)
+├── user/         comptes (etape 2)
+├── notebook/     notebooks + quota de 4 documents (etape 3)
+├── document/     upload, extraction, chunking (etape 4)
+├── ingestion/    pipeline asynchrone + reprise (etape 5)
+├── embedding/    Gemini embeddings (etape 5)
+├── vectorstore/  abstraction + ChromaDB (etape 5)
+├── rag/          retrieval vectoriel, hybride, citations (etapes 6-8)
+├── graph/        extraction et exploration du graphe (etape 7)
+├── chat/         conversations + reponses asynchrones (etape 6)
+└── evaluation/   API reservee a RAGAS (etape 11)
+```
+
+---
+
+## 6. Contrat de chat asynchrone (phase 1)
+
+Le chat est **asynchrone des la phase 1** :
+
+1. `POST /api/v1/conversations/{id}/messages` cree un message `PENDING` et repond **202** avec
+   `messageId`, `status` et `pollUrl`.
+2. Le backend traite la question dans un executeur dedie (`aiExecutor`, concurrence 2).
+3. Le client interroge `GET /api/v1/conversations/{id}/messages/{messageId}` toutes les ~1 s.
+4. Statuts : `PENDING` -> `RETRIEVING` -> `GENERATING` -> `COMPLETED` (ou `FAILED`).
+5. Chaque message accepte un `clientRequestId` pour eviter les doublons en cas de retry reseau.
+6. Les messages bloques sont marques `FAILED` au redemarrage (aucune reponse fantome).
+
+Ce contrat fonctionne a l'identique sur Web et Mobile, sans dependance au streaming HTTP.
+Le streaming token par token pourra etre ajoute plus tard pour le Web.
+
+---
+
+## 7. Feuille de route
+
+| Etape | Contenu | Statut |
+|---|---|---|
+| 1 | Socle backend, MongoDB, erreurs, OpenAPI, scripts | **Termine** |
+| 2 | Authentification JWT (access + refresh rotatif) | A faire |
+| 3 | Notebooks, isolation, quota atomique de 4 documents | A faire |
+| 4 | Upload, extraction PDF/DOCX, chunking | A faire |
+| 5 | Gemini embeddings, ChromaDB, ingestion asynchrone | A faire |
+| 6 | Chat RAG asynchrone, memoire, citations, refus | A faire |
+| 7 | GraphRAG : extraction, resolution, exploration | A faire |
+| 8 | Hybrid Retrieval (RRF) + comparaison des modes | A faire |
+| 9 | Frontend Web React | A faire |
+| 10 | Application Mobile Expo | A faire |
+| 11 | Evaluation RAGAS + rapports | A faire |
+| 12 | Durcissement, documentation, demo | A faire |
+
+---
+
+## 8. Securite
+
+- API stateless, JWT Bearer, aucun cookie de session.
+- Routes publiques limitees a `/actuator/health`, `/actuator/info` et OpenAPI.
+- Erreurs 5xx sans stack trace ; `traceId` renvoye dans l'en-tete `X-Request-Id`.
+- Upload : extension + MIME Tika + taille (15 Mo) + SHA-256 anti-doublon.
+- Isolation stricte `ownerId` / `notebookId` (testee a l'etape 3).
+- Secrets uniquement en variables d'environnement.
+
+Documentation detaillee : [`docs/01-architecture.md`](docs/01-architecture.md).

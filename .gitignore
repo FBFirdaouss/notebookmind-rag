@@ -1,0 +1,47 @@
+# Java / Maven
+backend/target/
+*.class
+*.jar
+!.mvn/wrapper/maven-wrapper.jar
+
+# Node / React / Expo
+node_modules/
+dist/
+build/
+.expo/
+.expo-shared/
+web/.env.local
+mobile/.env.local
+
+# Secrets et configuration locale
+.env
+.env.*
+!.env.example
+application-local.yml
+application-local.yaml
+
+# Données locales (MongoDB, ChromaDB, uploads)
+backend/data/
+.chroma/
+.venv/
+.venv-chroma/
+.venv-eval/
+
+# Résultats d'évaluation générés
+evaluation/runs/*
+!evaluation/runs/.gitkeep
+evaluation/reports/*
+!evaluation/reports/.gitkeep
+
+# IDE / OS
+.idea/
+.vscode/
+*.iml
+*.ipr
+*.iws
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
