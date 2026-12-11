@@ -3,11 +3,11 @@
 **Assistant pedagogique RAG + GraphRAG pour etudiants.** Importez jusqu'a 4 documents PDF/DOCX
 par notebook, interrogez-les, obtenez des reponses sourcees, et explorez le graphe des concepts.
 
-> **Statut : etape 5/12 — embeddings et indexation.** Authentification JWT, notebooks (CRUD,
+> **Statut : etape 6/12 — chat RAG asynchrone.** Authentification JWT, notebooks (CRUD,
 > isolation, quota atomique de 4 documents), import documentaire (PDF/DOCX, GridFS, extraction,
-> chunking), embeddings Gemini et index ChromaDB avec ingestion asynchrone sont implementes et
-> testes en conditions reelles. Les pipelines IA, Web, Mobile et RAGAS arrivent dans les etapes
-> suivantes.
+> chunking), embeddings Gemini, index ChromaDB, ingestion asynchrone et chat RAG source avec
+> memoire, citations et refus explicite sont implementes et testes. GraphRAG, Hybride, Web, Mobile
+> et RAGAS arrivent dans les etapes suivantes.
 
 ---
 
@@ -76,11 +76,11 @@ Tests :
 ```powershell
 $env:JAVA_HOME='C:\Program Files\Java\jdk-21'
 
-# Tests unitaires + contexte Spring (62 tests)
+# Tests unitaires + contexte Spring (69 tests)
 mvn -f backend/pom.xml test
 
 # Tests unitaires + integration MongoDB/GridFS/Chroma via failsafe
-# (AuthFlowIT, NotebookFlowIT, DocumentFlowIT, ChromaVectorStoreIT : 19 tests)
+# (AuthFlowIT, NotebookFlowIT, DocumentFlowIT, ChatFlowIT, ChromaVectorStoreIT : 26 tests)
 mvn -f backend/pom.xml verify
 ```
 
@@ -146,6 +146,35 @@ DOCX, et `chunkCount > 0`. Un fichier corrompu atteint `FAILED` : le fichier est
 reindexation, et la place reste consommee. Le detail du pipeline est dans
 [`docs/10-ingestion.md`](docs/10-ingestion.md).
 
+### Verifier le chat RAG manuellement
+
+```powershell
+$token = $auth.accessToken
+$headers = @{ Authorization = "Bearer $token" }
+
+$conversation = Invoke-RestMethod -Method Post `
+  -Uri "http://localhost:8080/api/v1/notebooks/$($notebook.id)/conversations" `
+  -Headers $headers -ContentType 'application/json' -Body '{}'
+
+$ask = Invoke-RestMethod -Method Post `
+  -Uri "http://localhost:8080/api/v1/conversations/$($conversation.id)/messages" `
+  -Headers $headers -ContentType 'application/json' `
+  -Body (@{
+      question = 'Difference entre TCP et UDP ?'
+      mode = 'RAG'
+      clientRequestId = [guid]::NewGuid().ToString()
+  } | ConvertTo-Json)
+
+# Poller jusqu'a COMPLETED (ou FAILED)
+Invoke-RestMethod -Uri "http://localhost:8080/api/v1/conversations/$($conversation.id)/messages/$($ask.answer.id)" `
+  -Headers $headers
+```
+
+Resultat attendu : `202` immediat avec `answer.status=PENDING`, puis une reponse `COMPLETED`
+avec `grounded=true` et des `sources` reelles (document, page, extrait). Sans document dans le
+notebook, la reponse est un refus explicite avec `grounded=false` et aucune source. Le detail est
+dans [`docs/11-chat-rag.md`](docs/11-chat-rag.md).
+
 ---
 
 ## 4. Configuration
@@ -207,13 +236,16 @@ com.notebookmind
 
 Le chat est **asynchrone des la phase 1** :
 
-1. `POST /api/v1/conversations/{id}/messages` cree un message `PENDING` et repond **202** avec
-   `messageId`, `status` et `pollUrl`.
+1. `POST /api/v1/conversations/{id}/messages` cree la question `COMPLETED` et la reponse
+   `PENDING`, puis repond **202** avec `conversation`, `question`, `answer` et `replayed`.
 2. Le backend traite la question dans un executeur dedie (`aiExecutor`, concurrence 2).
-3. Le client interroge `GET /api/v1/conversations/{id}/messages/{messageId}` toutes les ~1 s.
+3. Le client interroge `GET /api/v1/conversations/{id}/messages/{answerId}` toutes les ~1 s.
 4. Statuts : `PENDING` -> `RETRIEVING` -> `GENERATING` -> `COMPLETED` (ou `FAILED`).
-5. Chaque message accepte un `clientRequestId` pour eviter les doublons en cas de retry reseau.
-6. Les messages bloques sont marques `FAILED` au redemarrage (aucune reponse fantome).
+5. `clientRequestId` est unique par conversation : un rejeu renvoie **200** avec les memes
+   identifiants, sans creer de doublon.
+6. Les messages en cours sont marques `FAILED` au redemarrage (aucune reponse fantome).
+7. Seul le mode `RAG` est accepte ; `GRAPH_RAG` et `HYBRID` renvoient `400` tant que les etapes
+   7-8 ne sont pas livrees.
 
 Ce contrat fonctionne a l'identique sur Web et Mobile, sans dependance au streaming HTTP.
 Le streaming token par token pourra etre ajoute plus tard pour le Web.
@@ -229,7 +261,7 @@ Le streaming token par token pourra etre ajoute plus tard pour le Web.
 | 3 | Notebooks, isolation, quota atomique de 4 documents | **Termine** |
 | 4 | Upload, extraction PDF/DOCX, chunking | **Termine** |
 | 5 | Gemini embeddings, ChromaDB, ingestion asynchrone | **Termine** |
-| 6 | Chat RAG asynchrone, memoire, citations, refus | A faire |
+| 6 | Chat RAG asynchrone, memoire, citations, refus | **Termine** |
 | 7 | GraphRAG : extraction, resolution, exploration | A faire |
 | 8 | Hybrid Retrieval (RRF) + comparaison des modes | A faire |
 | 9 | Frontend Web React | A faire |
@@ -245,12 +277,15 @@ Le streaming token par token pourra etre ajoute plus tard pour le Web.
 - Routes publiques limitees a `/actuator/health`, `/actuator/info` et OpenAPI.
 - Erreurs 5xx sans stack trace ; `traceId` renvoye dans l'en-tete `X-Request-Id`.
 - Upload : type reel Tika (magic bytes), taille (15 Mo), SHA-256 anti-doublon et quota backend.
-- Isolation stricte `ownerId` / `notebookId`, verifiee par `NotebookFlowIT` et `DocumentFlowIT`
-  (404 pour un compte etranger).
-- Suppression d'un notebook : documents, chunks, fichiers GridFS et collection Chroma nettoyes
-  avant le notebook.
+- Isolation stricte `ownerId` / `notebookId`, verifiee par `NotebookFlowIT`, `DocumentFlowIT` et
+  `ChatFlowIT` (404 pour un compte etranger, jamais 403).
+- Citations validees cote serveur : marqueurs inventes supprimes, aucune page fabriquee, refus
+  explicite apres une relance stricte.
+- Suppression d'un notebook : documents, chunks, fichiers GridFS, collection Chroma,
+  conversations et messages nettoyes avant le notebook.
 - Secrets uniquement en variables d'environnement.
 
 Documentation detaillee : [`docs/01-architecture.md`](docs/01-architecture.md),
 [`docs/07-security.md`](docs/07-security.md), [`docs/08-notebooks.md`](docs/08-notebooks.md),
-[`docs/09-documents.md`](docs/09-documents.md), [`docs/10-ingestion.md`](docs/10-ingestion.md).
+[`docs/09-documents.md`](docs/09-documents.md), [`docs/10-ingestion.md`](docs/10-ingestion.md),
+[`docs/11-chat-rag.md`](docs/11-chat-rag.md).

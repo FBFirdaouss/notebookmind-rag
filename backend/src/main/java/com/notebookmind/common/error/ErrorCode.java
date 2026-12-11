@@ -39,6 +39,7 @@ public enum ErrorCode {
     DOCUMENT_LIMIT_REACHED(HttpStatus.CONFLICT, "Limite de documents atteinte", "document-limit"),
     DUPLICATE_DOCUMENT(HttpStatus.CONFLICT, "Document deja importe", "duplicate-document"),
     DOCUMENT_BUSY(HttpStatus.CONFLICT, "Document en cours de traitement", "document-busy"),
+    CONVERSATION_BUSY(HttpStatus.CONFLICT, "Conversation en cours de traitement", "conversation-busy"),
     DOCUMENT_NOT_READY(HttpStatus.CONFLICT, "Document non pret", "document-not-ready"),
     EMBEDDING_MODEL_MISMATCH(HttpStatus.CONFLICT, "Modele d'embeddings incompatible", "embedding-model-mismatch"),
     GRAPH_NOT_INDEXED(HttpStatus.CONFLICT, "Graphe non indexe", "graph-not-indexed"),

@@ -4,6 +4,9 @@ import com.notebookmind.common.config.AppProperties;
 import dev.langchain4j.data.document.Metadata;
 import dev.langchain4j.data.embedding.Embedding;
 import dev.langchain4j.data.segment.TextSegment;
+import dev.langchain4j.store.embedding.EmbeddingMatch;
+import dev.langchain4j.store.embedding.EmbeddingSearchRequest;
+import dev.langchain4j.store.embedding.EmbeddingSearchResult;
 import dev.langchain4j.store.embedding.chroma.ChromaApiVersion;
 import dev.langchain4j.store.embedding.chroma.ChromaEmbeddingStore;
 import org.springframework.stereotype.Component;
@@ -79,6 +82,46 @@ public class ChromaVectorStore implements VectorStorePort {
                     "Indexation Chroma impossible pour la collection " + collectionName + ".",
                     exception);
         }
+    }
+
+    @Override
+    public List<VectorSearchHit> search(String collectionName,
+                                        float[] queryEmbedding,
+                                        int maxResults,
+                                        double minScore) {
+        try {
+            if (!collectionExists(collectionName)) {
+                stores.remove(collectionName);
+                return List.of();
+            }
+            EmbeddingSearchResult<TextSegment> result = storeFor(collectionName).search(
+                    EmbeddingSearchRequest.builder()
+                            .queryEmbedding(Embedding.from(queryEmbedding))
+                            .maxResults(maxResults)
+                            .minScore(minScore)
+                            .build());
+            return result.matches().stream()
+                    .map(ChromaVectorStore::toHit)
+                    .toList();
+        } catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            throw new VectorStoreException(
+                    "Recherche vectorielle interrompue pour la collection " + collectionName + ".",
+                    exception);
+        } catch (IOException | RuntimeException exception) {
+            throw new VectorStoreException(
+                    "Recherche vectorielle impossible pour la collection " + collectionName + ".",
+                    exception);
+        }
+    }
+
+    private static VectorSearchHit toHit(EmbeddingMatch<TextSegment> match) {
+        TextSegment segment = match.embedded();
+        return new VectorSearchHit(
+                match.embeddingId(),
+                match.score() == null ? 0.0 : match.score(),
+                segment == null ? "" : segment.text(),
+                segment == null ? Map.of() : segment.metadata().toMap());
     }
 
     @Override

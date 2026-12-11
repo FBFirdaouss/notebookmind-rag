@@ -1,8 +1,10 @@
 package com.notebookmind.embedding;
 
 import com.notebookmind.common.config.AppProperties;
+import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.embedding.EmbeddingModel;
 import dev.langchain4j.model.googleai.GoogleAiEmbeddingModel;
+import dev.langchain4j.model.googleai.GoogleAiGeminiChatModel;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -29,6 +31,20 @@ public class AiConfig {
                 .outputDimensionality(embedding.dimensions())
                 .taskType(taskType(embedding.taskType()))
                 .timeout(Duration.ofSeconds(60))
+                .maxRetries(3)
+                .build();
+    }
+
+    @Bean
+    @ConditionalOnExpression("'${app.ai.api-key:}' != ''")
+    public ChatModel googleAiChatModel(AppProperties properties) {
+        AppProperties.Chat chat = properties.ai().chat();
+        return GoogleAiGeminiChatModel.builder()
+                .apiKey(properties.ai().apiKey())
+                .modelName(chat.model())
+                .temperature(chat.temperature())
+                .maxOutputTokens(chat.maxOutputTokens())
+                .timeout(chat.timeout())
                 .maxRetries(3)
                 .build();
     }

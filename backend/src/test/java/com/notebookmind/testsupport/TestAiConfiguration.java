@@ -2,6 +2,7 @@ package com.notebookmind.testsupport;
 
 import com.notebookmind.common.config.AppProperties;
 import com.notebookmind.vectorstore.VectorStorePort;
+import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.embedding.EmbeddingModel;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
@@ -24,5 +25,11 @@ public class TestAiConfiguration {
     @Primary
     public VectorStorePort inMemoryVectorStore() {
         return new InMemoryVectorStore();
+    }
+
+    @Bean
+    @Primary
+    public ChatModel testChatModel() {
+        return new DeterministicChatModel();
     }
 }
