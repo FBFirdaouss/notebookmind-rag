@@ -3,12 +3,12 @@
 **Assistant pedagogique RAG + GraphRAG pour etudiants.** Importez jusqu'a 4 documents PDF/DOCX
 par notebook, interrogez-les, obtenez des reponses sourcees, et explorez le graphe des concepts.
 
-> **Statut : etape 9/12 — frontend Web.** Authentification JWT, notebooks (CRUD, isolation,
+> **Statut : etape 10/12 — application mobile.** Authentification JWT, notebooks (CRUD, isolation,
 > quota atomique de 4 documents), import documentaire (PDF/DOCX, GridFS, extraction, chunking),
 > embeddings Gemini, index ChromaDB, ingestion asynchrone, chat RAG source avec memoire, citations
 > et refus explicite, extraction et exploration du graphe, fusion hybride RRF et comparaison des
-> trois modes, puis l'application Web React complete sont implementes et testes. Mobile et RAGAS
-> arrivent dans les etapes suivantes.
+> trois modes, application Web React puis application mobile Expo sont implementes et testes.
+> L'evaluation RAGAS arrive a l'etape suivante.
 
 ---
 
@@ -22,7 +22,7 @@ par notebook, interrogez-les, obtenez des reponses sourcees, et explorez le grap
 | Donnees | MongoDB 9.x (metier + graphe + GridFS), ChromaDB 1.5.9 (vecteurs) |
 | Extraction | Apache Tika 4.3.0, PDFBox 3.0.8 (pages), POI 6.0.0 (DOCX) |
 | Web | React 19 + Vite 6 + React Router DOM 7 (JavaScript), Vitest 5, CSS maison |
-| Mobile | React Native 0.89 + Expo SDK 58 (JavaScript) |
+| Mobile | React Native 0.88.2 + Expo SDK 58 (JavaScript), Jest 30, SecureStore |
 | Evaluation | Python 3.12 + RAGAS 0.4.4 |
 
 ---
@@ -63,6 +63,9 @@ powershell -ExecutionPolicy Bypass -File .\scripts\start-backend.ps1
 
 # 5. Frontend Web (dans un autre terminal ; installe npm au premier lancement)
 powershell -ExecutionPolicy Bypass -File .\scripts\start-web.ps1
+
+# 6. Application mobile (dans un autre terminal ; QR code Expo Go ou touche a/i)
+powershell -ExecutionPolicy Bypass -File .\scripts\start-mobile.ps1
 ```
 
 Resultats attendus :
@@ -93,6 +96,9 @@ mvn -f backend/pom.xml verify
 npm --prefix web test
 npm --prefix web run build
 npm --prefix web audit
+
+# Tests mobile (Jest : 25 tests, doctor Expo et audit inclus)
+Push-Location mobile; npm test; npx expo-doctor; npm audit; Pop-Location
 ```
 
 > Les tests d'integration utilisent la base `notebookmind_test` et necessitent MongoDB demarre.
@@ -278,6 +284,19 @@ d'ingestion, chat dans les trois modes avec citations cliquables vers les source
 du graphe (recherche, voisinage, reindexation) et comparaison des preuves des trois modes. Le
 detail est dans [`docs/14-web-frontend.md`](docs/14-web-frontend.md).
 
+### Verifier l'application mobile manuellement
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\start-mobile.ps1
+# Scanner le QR code avec Expo Go (appareil physique : EXPO_PUBLIC_API_BASE_URL=http://<IP-LAN>:8080)
+# ou appuyer sur a (emulateur Android, defaut 10.0.2.2:8080) / i (simulateur iOS)
+```
+
+Resultat attendu : meme parcours que le Web (authentification persistante en SecureStore,
+notebooks, import de document via le selecteur natif avec suivi d'ingestion, chat dans les trois
+modes avec citations touchables, graphe en listes avec recherche et voisinage, comparaison des
+preuves). Le detail est dans [`docs/15-mobile.md`](docs/15-mobile.md).
+
 ---
 
 ## 4. Configuration
@@ -308,10 +327,10 @@ Toutes les valeurs sont surchargeables par variables d'environnement (voir `.env
 notebookmind/
 ├── backend/          Spring Boot (monolithe modulaire, package-by-feature)
 ├── web/              React + Vite + React Router (etape 9, termine)
-├── mobile/           Expo + React Native (etape 10)
+├── mobile/           Expo + React Native (etape 10, termine)
 ├── evaluation/       Python + RAGAS (etape 11)
 ├── docs/             architecture, modele de donnees, API, runbook
-├── scripts/          demarrage local MongoDB / ChromaDB / backend / web
+├── scripts/          demarrage local MongoDB / ChromaDB / backend / web / mobile
 └── .env.example
 ```
 
@@ -369,7 +388,7 @@ Le streaming token par token pourra etre ajoute plus tard pour le Web.
 | 7 | GraphRAG : extraction, resolution, exploration | **Termine** |
 | 8 | Hybrid Retrieval (RRF) + comparaison des modes | **Termine** |
 | 9 | Frontend Web React | **Termine** |
-| 10 | Application Mobile Expo | A faire |
+| 10 | Application Mobile Expo | **Termine** |
 | 11 | Evaluation RAGAS + rapports | A faire |
 | 12 | Durcissement, documentation, demo | A faire |
 
@@ -396,4 +415,5 @@ Documentation detaillee : [`docs/01-architecture.md`](docs/01-architecture.md),
 [`docs/09-documents.md`](docs/09-documents.md), [`docs/10-ingestion.md`](docs/10-ingestion.md),
 [`docs/12-graph-rag.md`](docs/12-graph-rag.md),
 [`docs/13-hybrid-rag.md`](docs/13-hybrid-rag.md),
-[`docs/14-web-frontend.md`](docs/14-web-frontend.md).
+[`docs/14-web-frontend.md`](docs/14-web-frontend.md),
+[`docs/15-mobile.md`](docs/15-mobile.md).

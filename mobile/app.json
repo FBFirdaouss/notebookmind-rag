@@ -1,0 +1,28 @@
+{
+  "expo": {
+    "name": "NotebookMind",
+    "slug": "notebookmind",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "scheme": "notebookmind",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.notebookmind.app"
+    },
+    "android": {
+      "package": "com.notebookmind.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#232c6e"
+      }
+    },
+    "plugins": [
+      "expo-secure-store",
+      "expo-document-picker",
+      "expo-status-bar"
+    ],
+    "extra": {
+      "apiBaseUrl": "http://localhost:8080"
+    }
+  }
+}
