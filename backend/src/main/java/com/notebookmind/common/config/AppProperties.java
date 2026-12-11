@@ -66,6 +66,12 @@ public record AppProperties(
             @Min(1) @Max(8) int workerConcurrency,
             @Min(1) int queueCapacity
     ) {
+        public Ingestion {
+            if (chunkOverlapTokens >= chunkSizeTokens) {
+                throw new IllegalArgumentException(
+                        "chunkOverlapTokens doit etre strictement inferieur a chunkSizeTokens.");
+            }
+        }
     }
 
     public record Rag(

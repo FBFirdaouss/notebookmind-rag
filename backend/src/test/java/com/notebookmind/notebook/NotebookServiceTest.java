@@ -44,7 +44,8 @@ class NotebookServiceTest {
     void setUp() {
         notebookRepository = mock(NotebookRepository.class);
         mongoTemplate = mock(MongoTemplate.class);
-        notebookService = new NotebookService(notebookRepository, mongoTemplate, appProperties(), CLOCK);
+        notebookService = new NotebookService(
+                notebookRepository, mongoTemplate, appProperties(), CLOCK, List.of());
     }
 
     @Test

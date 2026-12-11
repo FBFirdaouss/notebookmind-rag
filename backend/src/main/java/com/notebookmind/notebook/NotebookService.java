@@ -17,6 +17,7 @@ import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -37,15 +38,18 @@ public class NotebookService {
     private final MongoTemplate mongoTemplate;
     private final Clock clock;
     private final int maxDocumentsPerNotebook;
+    private final List<NotebookCleanupHook> cleanupHooks;
 
     public NotebookService(NotebookRepository notebookRepository,
                            MongoTemplate mongoTemplate,
                            AppProperties appProperties,
-                           Clock clock) {
+                           Clock clock,
+                           List<NotebookCleanupHook> cleanupHooks) {
         this.notebookRepository = notebookRepository;
         this.mongoTemplate = mongoTemplate;
         this.clock = clock;
         this.maxDocumentsPerNotebook = appProperties.ingestion().maxDocumentsPerNotebook();
+        this.cleanupHooks = List.copyOf(cleanupHooks);
     }
 
     public Notebook create(String ownerId, CreateNotebookRequest request) {
@@ -81,12 +85,12 @@ public class NotebookService {
     }
 
     /**
-     * Supprime le notebook. La suppression en cascade des documents, chunks, vecteurs et
-     * conversations sera branchee avec le module document : tant qu'aucun document ne peut
-     * exister, cette operation ne laisse aucun orphelin.
+     * Supprime le notebook apres avoir laisse chaque module nettoyer ses donnees (documents,
+     * chunks, fichiers GridFS). Les hooks s'executent avant la suppression du notebook.
      */
     public void delete(String ownerId, String notebookId) {
         Notebook notebook = requireOwned(ownerId, notebookId);
+        cleanupHooks.forEach(hook -> hook.beforeDelete(ownerId, notebookId));
         notebookRepository.delete(notebook);
     }
 

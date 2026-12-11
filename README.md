@@ -3,9 +3,10 @@
 **Assistant pedagogique RAG + GraphRAG pour etudiants.** Importez jusqu'a 4 documents PDF/DOCX
 par notebook, interrogez-les, obtenez des reponses sourcees, et explorez le graphe des concepts.
 
-> **Statut : etape 3/12 — notebooks et quota.** Authentification JWT et notebooks (CRUD,
-> isolation par compte, quota atomique de 4 documents) sont implementes et testes. L'upload,
-> les pipelines IA, Web, Mobile et RAGAS arrivent dans les etapes suivantes.
+> **Statut : etape 4/12 — documents.** Authentification JWT, notebooks (CRUD, isolation, quota
+> atomique de 4 documents) et import documentaire (PDF/DOCX, GridFS, extraction, chunking) sont
+> implementes et testes. Les embeddings, les pipelines IA, Web, Mobile et RAGAS arrivent dans les
+> etapes suivantes.
 
 ---
 
@@ -70,10 +71,11 @@ Tests :
 ```powershell
 $env:JAVA_HOME='C:\Program Files\Java\jdk-21'
 
-# Tests unitaires + contexte Spring (38 tests)
+# Tests unitaires + contexte Spring (58 tests)
 mvn -f backend/pom.xml test
 
-# Tests unitaires + integration MongoDB via failsafe (AuthFlowIT, NotebookFlowIT)
+# Tests unitaires + integration MongoDB/GridFS via failsafe
+# (AuthFlowIT, NotebookFlowIT, DocumentFlowIT : 18 tests)
 mvn -f backend/pom.xml verify
 ```
 
@@ -109,6 +111,31 @@ Invoke-RestMethod -Uri "http://localhost:8080/api/v1/notebooks/$($notebook.id)/s
 
 Resultat attendu : page avec un notebook, `documentCount=0`, `documentLimit=4`,
 `remainingDocuments=4`.
+
+### Verifier l'import documentaire manuellement
+
+```powershell
+$token = $auth.accessToken
+$headers = @{ Authorization = "Bearer $token" }
+
+# Upload d'un PDF ou DOCX (multipart, partie "file")
+curl.exe -X POST -H "Authorization: Bearer $token" `
+  -F "file=@C:\cours.pdf;type=application/pdf" `
+  http://localhost:8080/api/v1/notebooks/$($notebook.id)/documents
+
+# Statut d'un document (polling)
+Invoke-RestMethod -Uri "http://localhost:8080/api/v1/notebooks/$($notebook.id)/documents/<docId>/status" `
+        -Headers $headers
+
+# Reindexation sans re-upload
+Invoke-RestMethod -Method Post `
+        -Uri "http://localhost:8080/api/v1/notebooks/$($notebook.id)/documents/<docId>/reindex" `
+        -Headers $headers
+```
+
+Resultat attendu : statut `CHUNKED`, `pageCount` reel pour un PDF, `0` pour un DOCX, et
+`chunkCount > 0`. Un fichier corrompu renvoie tout de meme `201` avec le statut `FAILED` : le
+fichier est conserve pour une reindexation, et la place reste consommee.
 
 ---
 
@@ -189,7 +216,7 @@ Le streaming token par token pourra etre ajoute plus tard pour le Web.
 | 1 | Socle backend, MongoDB, erreurs, OpenAPI, scripts | **Termine** |
 | 2 | Authentification JWT (access + refresh rotatif) | **Termine** |
 | 3 | Notebooks, isolation, quota atomique de 4 documents | **Termine** |
-| 4 | Upload, extraction PDF/DOCX, chunking | A faire |
+| 4 | Upload, extraction PDF/DOCX, chunking | **Termine** |
 | 5 | Gemini embeddings, ChromaDB, ingestion asynchrone | A faire |
 | 6 | Chat RAG asynchrone, memoire, citations, refus | A faire |
 | 7 | GraphRAG : extraction, resolution, exploration | A faire |
@@ -206,10 +233,12 @@ Le streaming token par token pourra etre ajoute plus tard pour le Web.
 - API stateless, JWT Bearer, aucun cookie de session.
 - Routes publiques limitees a `/actuator/health`, `/actuator/info` et OpenAPI.
 - Erreurs 5xx sans stack trace ; `traceId` renvoye dans l'en-tete `X-Request-Id`.
-- Upload : extension + MIME Tika + taille (15 Mo) + SHA-256 anti-doublon.
-- Isolation stricte `ownerId` / `notebookId`, verifiee par `NotebookFlowIT` (404 pour un compte
-  etranger).
+- Upload : type reel Tika (magic bytes), taille (15 Mo), SHA-256 anti-doublon et quota backend.
+- Isolation stricte `ownerId` / `notebookId`, verifiee par `NotebookFlowIT` et `DocumentFlowIT`
+  (404 pour un compte etranger).
+- Suppression d'un notebook : documents, chunks et fichiers GridFS nettoyes avant le notebook.
 - Secrets uniquement en variables d'environnement.
 
 Documentation detaillee : [`docs/01-architecture.md`](docs/01-architecture.md),
-[`docs/07-security.md`](docs/07-security.md), [`docs/08-notebooks.md`](docs/08-notebooks.md).
+[`docs/07-security.md`](docs/07-security.md), [`docs/08-notebooks.md`](docs/08-notebooks.md),
+[`docs/09-documents.md`](docs/09-documents.md).
