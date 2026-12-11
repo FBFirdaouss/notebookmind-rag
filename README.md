@@ -3,9 +3,9 @@
 **Assistant pedagogique RAG + GraphRAG pour etudiants.** Importez jusqu'a 4 documents PDF/DOCX
 par notebook, interrogez-les, obtenez des reponses sourcees, et explorez le graphe des concepts.
 
-> **Statut : etape 2/12 — authentification JWT.** Inscription, connexion, rafraichissement
-> rotatif, deconnexion et profil protege sont implementes et testes. Les notebooks, documents,
-> pipelines IA, Web, Mobile et RAGAS arrivent dans les etapes suivantes.
+> **Statut : etape 3/12 — notebooks et quota.** Authentification JWT et notebooks (CRUD,
+> isolation par compte, quota atomique de 4 documents) sont implementes et testes. L'upload,
+> les pipelines IA, Web, Mobile et RAGAS arrivent dans les etapes suivantes.
 
 ---
 
@@ -42,7 +42,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\check-prerequisites.ps1
 
 ---
 
-## 3. Demarrage rapide (etape 1)
+## 3. Demarrage rapide
 
 ```powershell
 # 1. Variables d'environnement
@@ -70,10 +70,10 @@ Tests :
 ```powershell
 $env:JAVA_HOME='C:\Program Files\Java\jdk-21'
 
-# Tests unitaires + contexte Spring (28 tests)
+# Tests unitaires + contexte Spring (38 tests)
 mvn -f backend/pom.xml test
 
-# Tests unitaires + integration MongoDB via failsafe (AuthFlowIT)
+# Tests unitaires + integration MongoDB via failsafe (AuthFlowIT, NotebookFlowIT)
 mvn -f backend/pom.xml verify
 ```
 
@@ -92,6 +92,23 @@ Invoke-RestMethod -Uri http://localhost:8080/api/v1/users/me `
 ```
 
 Resultat attendu : un `accessToken`, un `refreshToken`, puis le profil `demo@test.local`.
+
+### Verifier les notebooks manuellement
+
+```powershell
+$token = $auth.accessToken
+$headers = @{ Authorization = "Bearer $token" }
+
+$notebook = Invoke-RestMethod -Method Post -Uri http://localhost:8080/api/v1/notebooks `
+        -Headers $headers -ContentType 'application/json' `
+        -Body (@{ title = 'Cours reseaux'; description = 'Chapitre TCP/IP' } | ConvertTo-Json)
+
+Invoke-RestMethod -Uri http://localhost:8080/api/v1/notebooks -Headers $headers
+Invoke-RestMethod -Uri "http://localhost:8080/api/v1/notebooks/$($notebook.id)/stats" -Headers $headers
+```
+
+Resultat attendu : page avec un notebook, `documentCount=0`, `documentLimit=4`,
+`remainingDocuments=4`.
 
 ---
 
@@ -171,7 +188,7 @@ Le streaming token par token pourra etre ajoute plus tard pour le Web.
 |---|---|---|
 | 1 | Socle backend, MongoDB, erreurs, OpenAPI, scripts | **Termine** |
 | 2 | Authentification JWT (access + refresh rotatif) | **Termine** |
-| 3 | Notebooks, isolation, quota atomique de 4 documents | A faire |
+| 3 | Notebooks, isolation, quota atomique de 4 documents | **Termine** |
 | 4 | Upload, extraction PDF/DOCX, chunking | A faire |
 | 5 | Gemini embeddings, ChromaDB, ingestion asynchrone | A faire |
 | 6 | Chat RAG asynchrone, memoire, citations, refus | A faire |
@@ -190,7 +207,9 @@ Le streaming token par token pourra etre ajoute plus tard pour le Web.
 - Routes publiques limitees a `/actuator/health`, `/actuator/info` et OpenAPI.
 - Erreurs 5xx sans stack trace ; `traceId` renvoye dans l'en-tete `X-Request-Id`.
 - Upload : extension + MIME Tika + taille (15 Mo) + SHA-256 anti-doublon.
-- Isolation stricte `ownerId` / `notebookId` (testee a l'etape 3).
+- Isolation stricte `ownerId` / `notebookId`, verifiee par `NotebookFlowIT` (404 pour un compte
+  etranger).
 - Secrets uniquement en variables d'environnement.
 
-Documentation detaillee : [`docs/01-architecture.md`](docs/01-architecture.md).
+Documentation detaillee : [`docs/01-architecture.md`](docs/01-architecture.md),
+[`docs/07-security.md`](docs/07-security.md), [`docs/08-notebooks.md`](docs/08-notebooks.md).
