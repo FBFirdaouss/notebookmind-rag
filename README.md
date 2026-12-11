@@ -3,10 +3,11 @@
 **Assistant pedagogique RAG + GraphRAG pour etudiants.** Importez jusqu'a 4 documents PDF/DOCX
 par notebook, interrogez-les, obtenez des reponses sourcees, et explorez le graphe des concepts.
 
-> **Statut : etape 4/12 — documents.** Authentification JWT, notebooks (CRUD, isolation, quota
-> atomique de 4 documents) et import documentaire (PDF/DOCX, GridFS, extraction, chunking) sont
-> implementes et testes. Les embeddings, les pipelines IA, Web, Mobile et RAGAS arrivent dans les
-> etapes suivantes.
+> **Statut : etape 5/12 — embeddings et indexation.** Authentification JWT, notebooks (CRUD,
+> isolation, quota atomique de 4 documents), import documentaire (PDF/DOCX, GridFS, extraction,
+> chunking), embeddings Gemini et index ChromaDB avec ingestion asynchrone sont implementes et
+> testes en conditions reelles. Les pipelines IA, Web, Mobile et RAGAS arrivent dans les etapes
+> suivantes.
 
 ---
 
@@ -53,7 +54,10 @@ Copy-Item .env.example .env
 # 2. MongoDB
 powershell -ExecutionPolicy Bypass -File .\scripts\start-mongo.ps1
 
-# 3. Backend (Java 21 force par le script)
+# 3. ChromaDB (cree le venv Python 3.12 si besoin)
+powershell -ExecutionPolicy Bypass -File .\scripts\start-chroma.ps1
+
+# 4. Backend (Java 21 force par le script)
 powershell -ExecutionPolicy Bypass -File .\scripts\start-backend.ps1
 ```
 
@@ -62,6 +66,7 @@ Resultats attendus :
 | URL | Resultat |
 |---|---|
 | `http://localhost:8080/actuator/health` | `{"status":"UP"}` (MongoDB inclus) |
+| `http://127.0.0.1:8000/api/v2/heartbeat` | heartbeat ChromaDB |
 | `http://localhost:8080/swagger-ui.html` | documentation OpenAPI interactive |
 | `http://localhost:8080/v3/api-docs` | specification JSON |
 | `http://localhost:8080/api/v1/notebooks` | `401` ProblemDetail `UNAUTHORIZED` (protection active) |
@@ -71,15 +76,17 @@ Tests :
 ```powershell
 $env:JAVA_HOME='C:\Program Files\Java\jdk-21'
 
-# Tests unitaires + contexte Spring (58 tests)
+# Tests unitaires + contexte Spring (62 tests)
 mvn -f backend/pom.xml test
 
-# Tests unitaires + integration MongoDB/GridFS via failsafe
-# (AuthFlowIT, NotebookFlowIT, DocumentFlowIT : 18 tests)
+# Tests unitaires + integration MongoDB/GridFS/Chroma via failsafe
+# (AuthFlowIT, NotebookFlowIT, DocumentFlowIT, ChromaVectorStoreIT : 19 tests)
 mvn -f backend/pom.xml verify
 ```
 
 > Les tests d'integration utilisent la base `notebookmind_test` et necessitent MongoDB demarre.
+> `ChromaVectorStoreIT` necessite ChromaDB ; s'il est absent, ce test est ignore et la suite reste
+> verte. Avec Chroma demarre, aucun test n'est ignore.
 
 ### Verifier l'authentification manuellement
 
@@ -123,7 +130,7 @@ curl.exe -X POST -H "Authorization: Bearer $token" `
   -F "file=@C:\cours.pdf;type=application/pdf" `
   http://localhost:8080/api/v1/notebooks/$($notebook.id)/documents
 
-# Statut d'un document (polling)
+# Statut d'un document (polling jusqu'a READY ou FAILED)
 Invoke-RestMethod -Uri "http://localhost:8080/api/v1/notebooks/$($notebook.id)/documents/<docId>/status" `
         -Headers $headers
 
@@ -133,9 +140,11 @@ Invoke-RestMethod -Method Post `
         -Headers $headers
 ```
 
-Resultat attendu : statut `CHUNKED`, `pageCount` reel pour un PDF, `0` pour un DOCX, et
-`chunkCount > 0`. Un fichier corrompu renvoie tout de meme `201` avec le statut `FAILED` : le
-fichier est conserve pour une reindexation, et la place reste consommee.
+Resultat attendu : l'upload repond `201` avec le statut `UPLOADED`, puis le polling atteint
+`READY` (extraction + embeddings + index Chroma). `pageCount` est reel pour un PDF, `0` pour un
+DOCX, et `chunkCount > 0`. Un fichier corrompu atteint `FAILED` : le fichier est conserve pour une
+reindexation, et la place reste consommee. Le detail du pipeline est dans
+[`docs/10-ingestion.md`](docs/10-ingestion.md).
 
 ---
 
@@ -152,6 +161,9 @@ Toutes les valeurs sont surchargeables par variables d'environnement (voir `.env
 | `GEMINI_EMBEDDING_MODEL` | `gemini-embedding-001` | Modele d'embeddings |
 | `GEMINI_EMBEDDING_DIMENSIONS` | `768` | Dimension des vecteurs |
 | `MONGODB_URI` | `mongodb://localhost:27017/notebookmind` | Base metier |
+| `CHROMA_URL` | `http://127.0.0.1:8000` | Serveur ChromaDB |
+| `CHROMA_TENANT` | `default_tenant` | Tenant Chroma |
+| `CHROMA_DATABASE` | `default_database` | Base Chroma |
 | `JWT_SECRET` | — | Secret HMAC (>= 32 octets) |
 | `EVAL_API_TOKEN` | — | Jeton du service RAGAS |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:5173,http://localhost:8081` | Origines Web/Mobile |
@@ -180,8 +192,7 @@ com.notebookmind
 │   └── auth/     inscription, login, rotation des refresh tokens
 ├── user/         comptes, profil courant
 ├── notebook/     notebooks + quota de 4 documents (etape 3)
-├── document/     upload, extraction, chunking (etape 4)
-├── ingestion/    pipeline asynchrone + reprise (etape 5)
+├── document/     upload, extraction, chunking, ingestion asynchrone (etapes 4-5)
 ├── embedding/    Gemini embeddings (etape 5)
 ├── vectorstore/  abstraction + ChromaDB (etape 5)
 ├── rag/          retrieval vectoriel, hybride, citations (etapes 6-8)
@@ -217,7 +228,7 @@ Le streaming token par token pourra etre ajoute plus tard pour le Web.
 | 2 | Authentification JWT (access + refresh rotatif) | **Termine** |
 | 3 | Notebooks, isolation, quota atomique de 4 documents | **Termine** |
 | 4 | Upload, extraction PDF/DOCX, chunking | **Termine** |
-| 5 | Gemini embeddings, ChromaDB, ingestion asynchrone | A faire |
+| 5 | Gemini embeddings, ChromaDB, ingestion asynchrone | **Termine** |
 | 6 | Chat RAG asynchrone, memoire, citations, refus | A faire |
 | 7 | GraphRAG : extraction, resolution, exploration | A faire |
 | 8 | Hybrid Retrieval (RRF) + comparaison des modes | A faire |
@@ -236,9 +247,10 @@ Le streaming token par token pourra etre ajoute plus tard pour le Web.
 - Upload : type reel Tika (magic bytes), taille (15 Mo), SHA-256 anti-doublon et quota backend.
 - Isolation stricte `ownerId` / `notebookId`, verifiee par `NotebookFlowIT` et `DocumentFlowIT`
   (404 pour un compte etranger).
-- Suppression d'un notebook : documents, chunks et fichiers GridFS nettoyes avant le notebook.
+- Suppression d'un notebook : documents, chunks, fichiers GridFS et collection Chroma nettoyes
+  avant le notebook.
 - Secrets uniquement en variables d'environnement.
 
 Documentation detaillee : [`docs/01-architecture.md`](docs/01-architecture.md),
 [`docs/07-security.md`](docs/07-security.md), [`docs/08-notebooks.md`](docs/08-notebooks.md),
-[`docs/09-documents.md`](docs/09-documents.md).
+[`docs/09-documents.md`](docs/09-documents.md), [`docs/10-ingestion.md`](docs/10-ingestion.md).

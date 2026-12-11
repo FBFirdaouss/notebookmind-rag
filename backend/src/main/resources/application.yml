@@ -83,6 +83,11 @@ app:
     chunk-overlap-tokens: 120
     worker-concurrency: 2
     queue-capacity: 32
+  vector-store:
+    chroma-url: ${CHROMA_URL:http://127.0.0.1:8000}
+    timeout: 30s
+    tenant: ${CHROMA_TENANT:default_tenant}
+    database: ${CHROMA_DATABASE:default_database}
   rag:
     vector-top-k: 20
     min-score: 0.35

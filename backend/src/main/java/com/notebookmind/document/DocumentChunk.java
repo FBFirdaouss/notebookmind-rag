@@ -125,6 +125,13 @@ public class DocumentChunk {
         return embeddingFingerprint;
     }
 
+    /**
+     * Renseigne l'empreinte du modele d'embeddings utilisee pour ce chunk.
+     */
+    public void attachEmbeddingFingerprint(String fingerprint) {
+        this.embeddingFingerprint = fingerprint;
+    }
+
     public Instant getCreatedAt() {
         return createdAt;
     }

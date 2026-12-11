@@ -6,12 +6,16 @@ import com.mongodb.client.gridfs.model.GridFSFile;
 import com.notebookmind.document.extract.SupportedDocumentTypes;
 import com.notebookmind.notebook.Notebook;
 import com.notebookmind.security.auth.RefreshToken;
+import com.notebookmind.testsupport.InMemoryVectorStore;
+import com.notebookmind.testsupport.TestAiConfiguration;
 import com.notebookmind.user.User;
+import com.notebookmind.vectorstore.VectorStorePort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
@@ -35,15 +39,20 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Parcours documentaire complet sur MongoDB et GridFS reels : upload PDF/DOCX, extraction,
- * chunking, doublons, quota, isolation et suppression en cascade.
+ * Parcours documentaire complet sur MongoDB et GridFS reels : upload PDF/DOCX, ingestion
+ * asynchrone (extraction, embeddings, index), statuts, doublons, quota, isolation et cascade.
+ *
+ * <p>Gemini et Chroma sont remplaces par des doubles deterministes ; l'adaptateur Chroma reel
+ * est verifie par {@code ChromaVectorStoreIT}.</p>
  */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
+@Import(TestAiConfiguration.class)
 class DocumentFlowIT {
 
     private static final String PASSWORD = "MotDePasse123";
+    private static final int MAX_ATTEMPTS = 150;
 
     @Autowired
     private MockMvc mockMvc;
@@ -63,6 +72,9 @@ class DocumentFlowIT {
     @Autowired
     private DocumentChunkRepository chunkRepository;
 
+    @Autowired
+    private VectorStorePort vectorStore;
+
     @BeforeEach
     void cleanDatabase() {
         mongoTemplate.remove(new Query(), User.class);
@@ -72,20 +84,21 @@ class DocumentFlowIT {
         mongoTemplate.remove(new Query(), DocumentChunk.class);
         mongoTemplate.getDb().getCollection("fs.files").drop();
         mongoTemplate.getDb().getCollection("fs.chunks").drop();
+        inMemoryVectorStore().clear();
     }
 
     @Test
-    void shouldUploadPdfExtractPagesAndChunks() throws Exception {
+    void shouldUploadPdfExtractPagesChunksAndVectors() throws Exception {
         String token = register("pdf@test.local").get("accessToken").asText();
         String notebookId = createNotebook(token, "Reseaux");
 
-        JsonNode uploaded = uploadPdf(token, notebookId, "reseau.pdf", TestDocuments.pdf(
+        JsonNode uploaded = uploadAndAwaitTerminal(token, notebookId, "reseau.pdf", TestDocuments.pdf(
                 "Le protocole TCP garantit une livraison ordonnee des octets. "
                         + "Il retransmet les segments perdus et controle la congestion.",
                 "UDP ne garantit ni ordre ni livraison. "
-                        + "Il est adapte au streaming et aux jeux en temps reel."));
+                        + "Il est adapte au streaming et aux jeux en temps reel."), "READY");
 
-        assertThat(uploaded.get("status").asText()).isEqualTo("CHUNKED");
+        assertThat(uploaded.get("status").asText()).isEqualTo("READY");
         assertThat(uploaded.get("pageCount").asInt()).isEqualTo(2);
         assertThat(uploaded.get("chunkCount").asInt()).isGreaterThan(0);
         assertThat(uploaded.get("filename").asText()).isEqualTo("reseau.pdf");
@@ -100,10 +113,13 @@ class DocumentFlowIT {
             assertThat(chunk.getText()).isNotBlank();
             assertThat(chunk.getTokenCount()).isPositive();
             assertThat(chunk.getContentHash()).hasSize(64);
+            assertThat(chunk.getEmbeddingFingerprint()).isNotBlank();
             assertThat(chunk.getPageStart()).isNotNull().isBetween(1, 2);
             assertThat(chunk.getPageEnd()).isNotNull().isBetween(1, 2);
             assertThat(chunk.getPageStart()).isLessThanOrEqualTo(chunk.getPageEnd());
         });
+        assertThat(inMemoryVectorStore().count(
+                notebookChromaCollection(notebookId))).isEqualTo(chunks.size());
 
         GridFSFile storedFile = gridFsTemplate.findOne(
                 Query.query(Criteria.where("metadata.documentId").is(documentId)));
@@ -114,19 +130,20 @@ class DocumentFlowIT {
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].id").value(documentId));
+                .andExpect(jsonPath("$[0].id").value(documentId))
+                .andExpect(jsonPath("$[0].status").value("READY"));
 
         mockMvc.perform(get("/api/v1/notebooks/{notebookId}/documents/{documentId}",
                         notebookId, documentId)
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("CHUNKED"));
+                .andExpect(jsonPath("$.status").value("READY"));
 
         mockMvc.perform(get("/api/v1/notebooks/{notebookId}/documents/{documentId}/status",
                         notebookId, documentId)
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("CHUNKED"))
+                .andExpect(jsonPath("$.status").value("READY"))
                 .andExpect(jsonPath("$.processing").value(false))
                 .andExpect(jsonPath("$.pageCount").value(2));
 
@@ -144,6 +161,7 @@ class DocumentFlowIT {
         assertThat(chunkRepository.countByNotebookIdAndDocumentId(notebookId, documentId)).isZero();
         assertThat(gridFsTemplate.findOne(
                 Query.query(Criteria.where("metadata.documentId").is(documentId)))).isNull();
+        assertThat(inMemoryVectorStore().totalCount()).isZero();
 
         mockMvc.perform(get("/api/v1/notebooks/{notebookId}/stats", notebookId)
                         .header("Authorization", "Bearer " + token))
@@ -157,12 +175,12 @@ class DocumentFlowIT {
         String token = register("docx@test.local").get("accessToken").asText();
         String notebookId = createNotebook(token, "Word");
 
-        JsonNode uploaded = upload(token, notebookId, "cours.docx",
+        JsonNode uploaded = uploadAndAwaitTerminal(token, notebookId, "cours.docx",
                 TestDocuments.docx(
                         "Le modele OSI comporte sept couches.",
-                        "La couche transport assure la fiabilite de bout en bout."));
+                        "La couche transport assure la fiabilite de bout en bout."), "READY");
 
-        assertThat(uploaded.get("status").asText()).isEqualTo("CHUNKED");
+        assertThat(uploaded.get("status").asText()).isEqualTo("READY");
         assertThat(uploaded.get("pageCount").asInt()).isZero();
         assertThat(uploaded.get("mimeType").asText()).isEqualTo(SupportedDocumentTypes.DOCX);
 
@@ -173,6 +191,7 @@ class DocumentFlowIT {
             assertThat(chunk.getPageStart()).isNull();
             assertThat(chunk.getPageEnd()).isNull();
             assertThat(chunk.getText()).isNotBlank();
+            assertThat(chunk.getEmbeddingFingerprint()).isNotBlank();
         });
     }
 
@@ -182,9 +201,8 @@ class DocumentFlowIT {
         String notebookId = createNotebook(token, "Corrompu");
 
         byte[] corruptedPdf = "%PDF-1.7\nthis is not a valid pdf body".getBytes(StandardCharsets.US_ASCII);
-        JsonNode uploaded = upload(token, notebookId, "corrompu.pdf", corruptedPdf);
+        JsonNode uploaded = uploadAndAwaitTerminal(token, notebookId, "corrompu.pdf", corruptedPdf, "FAILED");
 
-        assertThat(uploaded.get("status").asText()).isEqualTo("FAILED");
         assertThat(uploaded.get("errorCode").asText()).isEqualTo("DOCUMENT_EXTRACTION_FAILED");
         assertThat(uploaded.get("chunkCount").asInt()).isZero();
         String documentId = uploaded.get("id").asText();
@@ -197,8 +215,10 @@ class DocumentFlowIT {
         mockMvc.perform(post("/api/v1/notebooks/{notebookId}/documents/{documentId}/reindex",
                         notebookId, documentId)
                         .header("Authorization", "Bearer " + token))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("FAILED"));
+                .andExpect(status().isOk());
+
+        JsonNode retried = awaitStatus(token, notebookId, documentId, "FAILED");
+        assertThat(retried.get("errorCode").asText()).isEqualTo("DOCUMENT_EXTRACTION_FAILED");
 
         mockMvc.perform(delete("/api/v1/notebooks/{notebookId}/documents/{documentId}",
                         notebookId, documentId)
@@ -216,7 +236,7 @@ class DocumentFlowIT {
         String token = register("quota@test.local").get("accessToken").asText();
         String notebookId = createNotebook(token, "Quota");
         byte[] firstPdf = TestDocuments.pdf("Premier document sur les reseaux.");
-        upload(token, notebookId, "un.pdf", firstPdf);
+        uploadAndAwaitTerminal(token, notebookId, "un.pdf", firstPdf, "READY");
 
         mockMvc.perform(multipart("/api/v1/notebooks/{notebookId}/documents", notebookId)
                         .file(new MockMultipartFile("file", "copie.pdf", "application/pdf", firstPdf))
@@ -224,9 +244,12 @@ class DocumentFlowIT {
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("DUPLICATE_DOCUMENT"));
 
-        upload(token, notebookId, "deux.pdf", TestDocuments.pdf("Deuxieme document sur le transport."));
-        upload(token, notebookId, "trois.pdf", TestDocuments.pdf("Troisieme document sur le graphe."));
-        upload(token, notebookId, "quatre.pdf", TestDocuments.pdf("Quatrieme document sur les citations."));
+        uploadAndAwaitTerminal(token, notebookId, "deux.pdf",
+                TestDocuments.pdf("Deuxieme document sur le transport."), "READY");
+        uploadAndAwaitTerminal(token, notebookId, "trois.pdf",
+                TestDocuments.pdf("Troisieme document sur le graphe."), "READY");
+        uploadAndAwaitTerminal(token, notebookId, "quatre.pdf",
+                TestDocuments.pdf("Quatrieme document sur les citations."), "READY");
 
         mockMvc.perform(multipart("/api/v1/notebooks/{notebookId}/documents", notebookId)
                         .file(new MockMultipartFile("file", "cinq.pdf", "application/pdf",
@@ -249,7 +272,8 @@ class DocumentFlowIT {
                         .header("Authorization", "Bearer " + token))
                 .andExpect(status().isNoContent());
 
-        upload(token, notebookId, "cinq.pdf", TestDocuments.pdf("Cinquieme document accepte apres suppression."));
+        uploadAndAwaitTerminal(token, notebookId, "cinq.pdf",
+                TestDocuments.pdf("Cinquieme document accepte apres suppression."), "READY");
 
         mockMvc.perform(get("/api/v1/notebooks/{notebookId}/stats", notebookId)
                         .header("Authorization", "Bearer " + token))
@@ -263,8 +287,8 @@ class DocumentFlowIT {
         String ownerToken = owner.get("accessToken").asText();
         String otherToken = register("intrus@test.local").get("accessToken").asText();
         String notebookId = createNotebook(ownerToken, "Prive");
-        JsonNode uploaded = uploadPdf(ownerToken, notebookId, "prive.pdf",
-                TestDocuments.pdf("Document prive du proprietaire."));
+        JsonNode uploaded = uploadAndAwaitTerminal(ownerToken, notebookId, "prive.pdf",
+                TestDocuments.pdf("Document prive du proprietaire."), "READY");
         String documentId = uploaded.get("id").asText();
 
         mockMvc.perform(get("/api/v1/notebooks/{notebookId}/documents", notebookId)
@@ -302,9 +326,11 @@ class DocumentFlowIT {
     void shouldCascadeDeleteDocumentsWhenNotebookIsDeleted() throws Exception {
         String token = register("cascade@test.local").get("accessToken").asText();
         String notebookId = createNotebook(token, "Cascade");
-        JsonNode first = uploadPdf(token, notebookId, "un.pdf", TestDocuments.pdf("Premier document."));
-        JsonNode second = upload(token, notebookId, "deux.docx",
-                TestDocuments.docx("Deuxieme document au format Word."));
+        JsonNode first = uploadAndAwaitTerminal(token, notebookId, "un.pdf",
+                TestDocuments.pdf("Premier document."), "READY");
+        JsonNode second = uploadAndAwaitTerminal(token, notebookId, "deux.docx",
+                TestDocuments.docx("Deuxieme document au format Word."), "READY");
+        assertThat(inMemoryVectorStore().totalCount()).isPositive();
 
         mockMvc.perform(delete("/api/v1/notebooks/{notebookId}", notebookId)
                         .header("Authorization", "Bearer " + token))
@@ -316,6 +342,7 @@ class DocumentFlowIT {
                 notebookId, first.get("id").asText())).isZero();
         assertThat(gridFsTemplate.findOne(Query.query(
                 Criteria.where("metadata.notebookId").is(notebookId)))).isNull();
+        assertThat(inMemoryVectorStore().totalCount()).isZero();
     }
 
     @Test
@@ -335,8 +362,56 @@ class DocumentFlowIT {
                 .andExpect(jsonPath("$.code").value("UNAUTHORIZED"));
     }
 
-    private JsonNode uploadPdf(String token, String notebookId, String filename, byte[] pdf) throws Exception {
-        return upload(token, notebookId, filename, pdf);
+    private JsonNode uploadAndAwaitTerminal(String token,
+                                            String notebookId,
+                                            String filename,
+                                            byte[] content,
+                                            String expectedStatus) throws Exception {
+        JsonNode created = upload(token, notebookId, filename, content);
+        String documentId = created.get("id").asText();
+        awaitStatus(token, notebookId, documentId, expectedStatus);
+        MvcResult result = mockMvc.perform(get("/api/v1/notebooks/{notebookId}/documents/{documentId}",
+                        notebookId, documentId)
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andReturn();
+        return objectMapper.readTree(result.getResponse().getContentAsString());
+    }
+
+    private JsonNode awaitStatus(String token,
+                                 String notebookId,
+                                 String documentId,
+                                 String expectedStatus) throws Exception {
+        JsonNode last = null;
+        for (int attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+            MvcResult result = mockMvc.perform(get(
+                            "/api/v1/notebooks/{notebookId}/documents/{documentId}/status",
+                            notebookId, documentId)
+                            .header("Authorization", "Bearer " + token))
+                    .andExpect(status().isOk())
+                    .andReturn();
+            last = objectMapper.readTree(result.getResponse().getContentAsString());
+            String status = last.get("status").asText();
+            if (expectedStatus.equals(status)) {
+                return last;
+            }
+            if ("READY".equals(expectedStatus) && "FAILED".equals(status)) {
+                throw new AssertionError("Ingestion en echec : "
+                        + last.path("errorCode").asText() + " - "
+                        + last.path("errorMessage").asText());
+            }
+            Thread.sleep(100);
+        }
+        throw new AssertionError("Statut " + expectedStatus + " non atteint. Dernier statut : "
+                + (last == null ? "aucun" : last.get("status").asText()));
+    }
+
+    private String notebookChromaCollection(String notebookId) {
+        return mongoTemplate.findById(notebookId, Notebook.class).getChromaCollection();
+    }
+
+    private InMemoryVectorStore inMemoryVectorStore() {
+        return (InMemoryVectorStore) vectorStore;
     }
 
     private JsonNode upload(String token, String notebookId, String filename, byte[] content) throws Exception {

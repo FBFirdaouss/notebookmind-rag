@@ -29,6 +29,7 @@ public class DocumentRecoveryInitializer implements ApplicationRunner {
             DocumentStatus.VALIDATING,
             DocumentStatus.EXTRACTING,
             DocumentStatus.CHUNKING,
+            DocumentStatus.CHUNKED,
             DocumentStatus.EMBEDDING,
             DocumentStatus.INDEXING_VECTORS,
             DocumentStatus.EXTRACTING_GRAPH);

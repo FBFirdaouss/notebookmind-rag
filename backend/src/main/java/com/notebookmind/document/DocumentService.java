@@ -1,12 +1,16 @@
 package com.notebookmind.document;
 
+import com.notebookmind.common.error.AppException;
 import com.notebookmind.common.error.ConflictException;
 import com.notebookmind.common.error.ErrorCode;
 import com.notebookmind.common.error.NotFoundException;
 import com.notebookmind.document.upload.DocumentUploadValidator;
 import com.notebookmind.document.upload.GridFsDocumentStorage;
 import com.notebookmind.document.upload.ValidatedUpload;
+import com.notebookmind.notebook.Notebook;
 import com.notebookmind.notebook.NotebookService;
+import com.notebookmind.vectorstore.VectorStoreException;
+import com.notebookmind.vectorstore.VectorStorePort;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DuplicateKeyException;
@@ -29,6 +33,9 @@ import java.util.Set;
  *
  * <p>Le quota est reserve avant le stockage, puis libere si l'ecriture echoue. Un fichier
  * duplique (meme SHA-256 dans le notebook) est refuse avant toute consommation de place.</p>
+ *
+ * <p>Depuis l'etape 5, l'extraction et l'indexation sont asynchrones : la reponse d'upload est
+ * immediate et le client suit l'avancement via {@code GET .../status}.</p>
  */
 @Service
 public class DocumentService {
@@ -45,7 +52,8 @@ public class DocumentService {
     private final NotebookService notebookService;
     private final GridFsDocumentStorage storage;
     private final DocumentUploadValidator uploadValidator;
-    private final DocumentProcessor processor;
+    private final DocumentIngestionDispatcher dispatcher;
+    private final VectorStorePort vectorStore;
     private final MongoTemplate mongoTemplate;
     private final Clock clock;
 
@@ -54,7 +62,8 @@ public class DocumentService {
                            NotebookService notebookService,
                            GridFsDocumentStorage storage,
                            DocumentUploadValidator uploadValidator,
-                           DocumentProcessor processor,
+                           DocumentIngestionDispatcher dispatcher,
+                           VectorStorePort vectorStore,
                            MongoTemplate mongoTemplate,
                            Clock clock) {
         this.documentRepository = documentRepository;
@@ -62,7 +71,8 @@ public class DocumentService {
         this.notebookService = notebookService;
         this.storage = storage;
         this.uploadValidator = uploadValidator;
-        this.processor = processor;
+        this.dispatcher = dispatcher;
+        this.vectorStore = vectorStore;
         this.mongoTemplate = mongoTemplate;
         this.clock = clock;
     }
@@ -91,10 +101,11 @@ public class DocumentService {
     }
 
     /**
-     * Valide, stocke puis extrait le document de facon synchrone.
+     * Valide, stocke puis soumet le document a l'ingestion asynchrone.
      *
-     * <p>Un echec d'extraction n'annule pas l'import : le document passe en {@code FAILED}, le
-     * fichier reste disponible dans GridFS et peut etre reindexe.</p>
+     * <p>La reponse contient le document a l'etat {@code UPLOADED}. Un echec d'extraction ou
+     * d'embeddings sera visible via le statut {@code FAILED} ; le fichier reste disponible dans
+     * GridFS et peut etre reindexe.</p>
      */
     public DocumentResponse upload(String ownerId, String notebookId, MultipartFile file) {
         notebookService.requireOwned(ownerId, notebookId);
@@ -133,12 +144,12 @@ public class DocumentService {
             throw exception;
         }
 
-        processor.process(document);
-        return DocumentResponse.from(documentRepository.findById(document.getId()).orElse(document));
+        dispatcher.submit(document.getId());
+        return DocumentResponse.from(document);
     }
 
     /**
-     * Relance l'extraction et le decoupage sans re-upload.
+     * Relance l'extraction, le chunking et l'indexation sans re-upload.
      *
      * <p>Le passage a {@code EXTRACTING} est atomique : deux clics simultanes ne lancent qu'un
      * seul traitement.</p>
@@ -166,19 +177,32 @@ public class DocumentService {
                     "Le document est en cours de traitement. Attendez la fin avant de relancer.");
         }
 
-        processor.process(claimed);
+        dispatcher.submit(documentId);
         return get(ownerId, notebookId, documentId);
     }
 
     /**
-     * Supprime le document, ses chunks et son fichier GridFS, puis libere sa place.
+     * Supprime le document, ses vecteurs, ses chunks et son fichier GridFS, puis libere sa place.
      */
     public void delete(String ownerId, String notebookId, String documentId) {
-        Document document = requireOwnedDocument(ownerId, notebookId, documentId);
+        Notebook notebook = notebookService.requireOwned(ownerId, notebookId);
+        Document document = documentRepository
+                .findByIdAndNotebookIdAndOwnerId(documentId, notebookId, ownerId)
+                .orElseThrow(() -> new NotFoundException(
+                        ErrorCode.DOCUMENT_NOT_FOUND, "Document introuvable."));
         if (document.getStatus().isProcessing()) {
             throw new ConflictException(
                     ErrorCode.DOCUMENT_BUSY,
                     "Le document est en cours de traitement. Attendez la fin avant de le supprimer.");
+        }
+
+        try {
+            vectorStore.deleteDocument(notebook.getChromaCollection(), documentId);
+        } catch (VectorStoreException exception) {
+            throw new AppException(
+                    ErrorCode.SERVICE_UNAVAILABLE,
+                    "L'index vectoriel est indisponible : le document n'a pas ete supprime. "
+                            + "Verifiez ChromaDB puis reessayez.");
         }
 
         chunkRepository.deleteByNotebookIdAndDocumentId(notebookId, documentId);

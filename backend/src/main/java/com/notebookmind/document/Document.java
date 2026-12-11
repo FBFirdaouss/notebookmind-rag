@@ -108,6 +108,23 @@ public class Document {
         clearError();
     }
 
+    public void markEmbedding() {
+        this.status = DocumentStatus.EMBEDDING;
+        this.completedAt = null;
+        clearError();
+    }
+
+    public void markIndexingVectors() {
+        this.status = DocumentStatus.INDEXING_VECTORS;
+        this.completedAt = null;
+    }
+
+    public void markReady(Instant now) {
+        this.status = DocumentStatus.READY;
+        this.completedAt = now;
+        clearError();
+    }
+
     public void markFailed(String errorCode, String errorMessage, Instant now) {
         this.status = DocumentStatus.FAILED;
         this.errorCode = errorCode;

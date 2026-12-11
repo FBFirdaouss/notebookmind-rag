@@ -6,7 +6,9 @@ import com.notebookmind.document.extract.SupportedDocumentTypes;
 import com.notebookmind.document.upload.DocumentUploadValidator;
 import com.notebookmind.document.upload.GridFsDocumentStorage;
 import com.notebookmind.document.upload.ValidatedUpload;
+import com.notebookmind.notebook.Notebook;
 import com.notebookmind.notebook.NotebookService;
+import com.notebookmind.vectorstore.VectorStorePort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.mongodb.core.FindAndModifyOptions;
@@ -44,9 +46,11 @@ class DocumentServiceTest {
     private NotebookService notebookService;
     private GridFsDocumentStorage storage;
     private DocumentUploadValidator uploadValidator;
-    private DocumentProcessor processor;
+    private DocumentIngestionDispatcher dispatcher;
+    private VectorStorePort vectorStore;
     private MongoTemplate mongoTemplate;
     private DocumentService documentService;
+    private Notebook notebook;
 
     @BeforeEach
     void setUp() {
@@ -55,11 +59,14 @@ class DocumentServiceTest {
         notebookService = mock(NotebookService.class);
         storage = mock(GridFsDocumentStorage.class);
         uploadValidator = mock(DocumentUploadValidator.class);
-        processor = mock(DocumentProcessor.class);
+        dispatcher = mock(DocumentIngestionDispatcher.class);
+        vectorStore = mock(VectorStorePort.class);
         mongoTemplate = mock(MongoTemplate.class);
+        notebook = new Notebook(OWNER, "Cours", null);
+        when(notebookService.requireOwned(OWNER, NOTEBOOK)).thenReturn(notebook);
         documentService = new DocumentService(
                 documentRepository, chunkRepository, notebookService, storage,
-                uploadValidator, processor, mongoTemplate, CLOCK);
+                uploadValidator, dispatcher, vectorStore, mongoTemplate, CLOCK);
     }
 
     @Test
@@ -73,7 +80,7 @@ class DocumentServiceTest {
                         exception -> assertThat(exception.code()).isEqualTo(ErrorCode.DUPLICATE_DOCUMENT));
 
         verify(notebookService, never()).reserveDocumentSlot(anyString(), anyString());
-        verify(processor, never()).process(any(Document.class));
+        verify(dispatcher, never()).submit(anyString());
     }
 
     @Test
@@ -89,17 +96,38 @@ class DocumentServiceTest {
 
         verify(notebookService).releaseDocumentSlot(OWNER, NOTEBOOK);
         verify(documentRepository).deleteById(anyString());
-        verify(processor, never()).process(any(Document.class));
+        verify(dispatcher, never()).submit(anyString());
     }
 
     @Test
-    void shouldDeleteDocumentAndReleaseSlot() {
+    void shouldSubmitAsyncIngestionAfterUpload() {
+        when(uploadValidator.validate(any(MultipartFile.class))).thenReturn(
+                new ValidatedUpload(new byte[]{1}, "cours.pdf", SupportedDocumentTypes.PDF, "sha-1"));
+        when(documentRepository.existsByNotebookIdAndSha256(NOTEBOOK, "sha-1")).thenReturn(false);
+        when(storage.store(anyString(), anyString(), anyString(), anyString(), anyString(), anyString(), any()))
+                .thenReturn("gridfs-1");
+        when(documentRepository.save(any(Document.class))).thenAnswer(invocation -> {
+            Document saved = invocation.getArgument(0);
+            ReflectionTestUtils.setField(saved, "id", DOCUMENT);
+            return saved;
+        });
+
+        DocumentResponse response = documentService.upload(OWNER, NOTEBOOK, mock(MultipartFile.class));
+
+        assertThat(response.id()).isEqualTo(DOCUMENT);
+        assertThat(response.status()).isEqualTo(DocumentStatus.UPLOADED);
+        verify(dispatcher).submit(DOCUMENT);
+    }
+
+    @Test
+    void shouldDeleteDocumentVectorsAndReleaseSlot() {
         Document document = chunkedDocument();
         when(documentRepository.findByIdAndNotebookIdAndOwnerId(DOCUMENT, NOTEBOOK, OWNER))
                 .thenReturn(Optional.of(document));
 
         documentService.delete(OWNER, NOTEBOOK, DOCUMENT);
 
+        verify(vectorStore).deleteDocument(notebook.getChromaCollection(), DOCUMENT);
         verify(chunkRepository).deleteByNotebookIdAndDocumentId(NOTEBOOK, DOCUMENT);
         verify(storage).delete("gridfs-1");
         verify(documentRepository).delete(document);
@@ -117,6 +145,7 @@ class DocumentServiceTest {
                 .isInstanceOfSatisfying(AppException.class,
                         exception -> assertThat(exception.code()).isEqualTo(ErrorCode.DOCUMENT_BUSY));
 
+        verify(vectorStore, never()).deleteDocument(anyString(), anyString());
         verify(storage, never()).delete(anyString());
         verify(notebookService, never()).releaseDocumentSlot(anyString(), anyString());
     }
@@ -133,7 +162,7 @@ class DocumentServiceTest {
                 .isInstanceOfSatisfying(AppException.class,
                         exception -> assertThat(exception.code()).isEqualTo(ErrorCode.DOCUMENT_BUSY));
 
-        verify(processor, never()).process(any(Document.class));
+        verify(dispatcher, never()).submit(anyString());
     }
 
     @Test

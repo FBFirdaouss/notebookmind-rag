@@ -26,6 +26,7 @@ import java.util.List;
 public record AppProperties(
         @Valid Cors cors,
         @Valid Ai ai,
+        @Valid VectorStore vectorStore,
         @Valid Ingestion ingestion,
         @Valid Rag rag,
         @Valid Graph graph
@@ -55,6 +56,14 @@ public record AppProperties(
             @Min(64) @Max(4096) int dimensions,
             @NotBlank String taskType,
             @Min(1) @Max(128) int batchSize
+    ) {
+    }
+
+    public record VectorStore(
+            @NotBlank String chromaUrl,
+            @NotNull Duration timeout,
+            @NotBlank String tenant,
+            @NotBlank String database
     ) {
     }
 
