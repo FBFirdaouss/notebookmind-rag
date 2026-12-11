@@ -3,12 +3,12 @@
 **Assistant pedagogique RAG + GraphRAG pour etudiants.** Importez jusqu'a 4 documents PDF/DOCX
 par notebook, interrogez-les, obtenez des reponses sourcees, et explorez le graphe des concepts.
 
-> **Statut : etape 8/12 — retrieval hybride.** Authentification JWT, notebooks (CRUD, isolation,
+> **Statut : etape 9/12 — frontend Web.** Authentification JWT, notebooks (CRUD, isolation,
 > quota atomique de 4 documents), import documentaire (PDF/DOCX, GridFS, extraction, chunking),
 > embeddings Gemini, index ChromaDB, ingestion asynchrone, chat RAG source avec memoire, citations
-> et refus explicite, extraction et exploration du graphe, puis fusion hybride RRF et comparaison
-> des trois modes sont implementes et testes. Web, Mobile et RAGAS arrivent dans les etapes
-> suivantes.
+> et refus explicite, extraction et exploration du graphe, fusion hybride RRF et comparaison des
+> trois modes, puis l'application Web React complete sont implementes et testes. Mobile et RAGAS
+> arrivent dans les etapes suivantes.
 
 ---
 
@@ -21,7 +21,7 @@ par notebook, interrogez-les, obtenez des reponses sourcees, et explorez le grap
 | IA | LangChain4j 1.25.0, Gemini (`gemini-2.5-flash`), embeddings `gemini-embedding-001` |
 | Donnees | MongoDB 9.x (metier + graphe + GridFS), ChromaDB 1.5.9 (vecteurs) |
 | Extraction | Apache Tika 4.3.0, PDFBox 3.0.8 (pages), POI 6.0.0 (DOCX) |
-| Web | React 19 + Vite (JavaScript) |
+| Web | React 19 + Vite 6 + React Router DOM 7 (JavaScript), Vitest 5, CSS maison |
 | Mobile | React Native 0.89 + Expo SDK 58 (JavaScript) |
 | Evaluation | Python 3.12 + RAGAS 0.4.4 |
 
@@ -60,6 +60,9 @@ powershell -ExecutionPolicy Bypass -File .\scripts\start-chroma.ps1
 
 # 4. Backend (Java 21 force par le script)
 powershell -ExecutionPolicy Bypass -File .\scripts\start-backend.ps1
+
+# 5. Frontend Web (dans un autre terminal ; installe npm au premier lancement)
+powershell -ExecutionPolicy Bypass -File .\scripts\start-web.ps1
 ```
 
 Resultats attendus :
@@ -70,6 +73,7 @@ Resultats attendus :
 | `http://127.0.0.1:8000/api/v2/heartbeat` | heartbeat ChromaDB |
 | `http://localhost:8080/swagger-ui.html` | documentation OpenAPI interactive |
 | `http://localhost:8080/v3/api-docs` | specification JSON |
+| `http://localhost:5173` | interface Web React (proxy `/api` vers le backend) |
 | `http://localhost:8080/api/v1/notebooks` | `401` ProblemDetail `UNAUTHORIZED` (protection active) |
 
 Tests :
@@ -84,6 +88,11 @@ mvn -f backend/pom.xml test
 # (AuthFlowIT, NotebookFlowIT, DocumentFlowIT, ChatFlowIT, GraphFlowIT,
 #  HybridFlowIT, ChromaVectorStoreIT : 32 tests + 1 ignore si Chroma est arrete)
 mvn -f backend/pom.xml verify
+
+# Tests frontend Web (Vitest + Testing Library : 28 tests, build et audit inclus)
+npm --prefix web test
+npm --prefix web run build
+npm --prefix web audit
 ```
 
 > Les tests d'integration utilisent la base `notebookmind_test` et necessitent MongoDB demarre.
@@ -257,6 +266,18 @@ proprement sur le vectoriel si le graphe n'est pas `INDEXED`). La comparaison re
 `RAG`, `GRAPH_RAG`, `HYBRID`, chacune avec son statut, ses passages, ses faits et sa latence. Le
 detail est dans [`docs/13-hybrid-rag.md`](docs/13-hybrid-rag.md).
 
+### Verifier le frontend Web manuellement
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\start-web.ps1
+# puis ouvrir http://localhost:5173
+```
+
+Resultat attendu : inscription/connexion, tableau de bord des notebooks, imports avec suivi
+d'ingestion, chat dans les trois modes avec citations cliquables vers les sources, exploration
+du graphe (recherche, voisinage, reindexation) et comparaison des preuves des trois modes. Le
+detail est dans [`docs/14-web-frontend.md`](docs/14-web-frontend.md).
+
 ---
 
 ## 4. Configuration
@@ -286,11 +307,11 @@ Toutes les valeurs sont surchargeables par variables d'environnement (voir `.env
 ```
 notebookmind/
 ├── backend/          Spring Boot (monolithe modulaire, package-by-feature)
-├── web/              React + Vite (etape 9)
+├── web/              React + Vite + React Router (etape 9, termine)
 ├── mobile/           Expo + React Native (etape 10)
 ├── evaluation/       Python + RAGAS (etape 11)
 ├── docs/             architecture, modele de donnees, API, runbook
-├── scripts/          demarrage local MongoDB / ChromaDB / backend
+├── scripts/          demarrage local MongoDB / ChromaDB / backend / web
 └── .env.example
 ```
 
@@ -347,7 +368,7 @@ Le streaming token par token pourra etre ajoute plus tard pour le Web.
 | 6 | Chat RAG asynchrone, memoire, citations, refus | **Termine** |
 | 7 | GraphRAG : extraction, resolution, exploration | **Termine** |
 | 8 | Hybrid Retrieval (RRF) + comparaison des modes | **Termine** |
-| 9 | Frontend Web React | A faire |
+| 9 | Frontend Web React | **Termine** |
 | 10 | Application Mobile Expo | A faire |
 | 11 | Evaluation RAGAS + rapports | A faire |
 | 12 | Durcissement, documentation, demo | A faire |
@@ -373,5 +394,6 @@ Le streaming token par token pourra etre ajoute plus tard pour le Web.
 Documentation detaillee : [`docs/01-architecture.md`](docs/01-architecture.md),
 [`docs/07-security.md`](docs/07-security.md), [`docs/08-notebooks.md`](docs/08-notebooks.md),
 [`docs/09-documents.md`](docs/09-documents.md), [`docs/10-ingestion.md`](docs/10-ingestion.md),
-[`docs/11-chat-rag.md`](docs/11-chat-rag.md), [`docs/12-graph-rag.md`](docs/12-graph-rag.md),
-[`docs/13-hybrid-rag.md`](docs/13-hybrid-rag.md).
+[`docs/12-graph-rag.md`](docs/12-graph-rag.md),
+[`docs/13-hybrid-rag.md`](docs/13-hybrid-rag.md),
+[`docs/14-web-frontend.md`](docs/14-web-frontend.md).
