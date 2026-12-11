@@ -101,6 +101,8 @@ public record AppProperties(
             @Min(1) int maxEdges,
             @Min(1) int maxEntitiesPerChunk,
             @Min(1) int maxRelationsPerChunk,
+            @Min(1) @Max(16) int chunkBatchSize,
+            @Min(1_000) int maxCharsPerCall,
             boolean autoIndex
     ) {
     }

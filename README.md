@@ -3,11 +3,11 @@
 **Assistant pedagogique RAG + GraphRAG pour etudiants.** Importez jusqu'a 4 documents PDF/DOCX
 par notebook, interrogez-les, obtenez des reponses sourcees, et explorez le graphe des concepts.
 
-> **Statut : etape 6/12 — chat RAG asynchrone.** Authentification JWT, notebooks (CRUD,
-> isolation, quota atomique de 4 documents), import documentaire (PDF/DOCX, GridFS, extraction,
-> chunking), embeddings Gemini, index ChromaDB, ingestion asynchrone et chat RAG source avec
-> memoire, citations et refus explicite sont implementes et testes. GraphRAG, Hybride, Web, Mobile
-> et RAGAS arrivent dans les etapes suivantes.
+> **Statut : etape 7/12 — GraphRAG.** Authentification JWT, notebooks (CRUD, isolation, quota
+> atomique de 4 documents), import documentaire (PDF/DOCX, GridFS, extraction, chunking),
+> embeddings Gemini, index ChromaDB, ingestion asynchrone, chat RAG source avec memoire, citations
+> et refus explicite, puis extraction et exploration du graphe avec chat `GRAPH_RAG` sont
+> implementes et testes. Hybride, Web, Mobile et RAGAS arrivent dans les etapes suivantes.
 
 ---
 
@@ -76,11 +76,12 @@ Tests :
 ```powershell
 $env:JAVA_HOME='C:\Program Files\Java\jdk-21'
 
-# Tests unitaires + contexte Spring (69 tests)
+# Tests unitaires + contexte Spring (74 tests)
 mvn -f backend/pom.xml test
 
 # Tests unitaires + integration MongoDB/GridFS/Chroma via failsafe
-# (AuthFlowIT, NotebookFlowIT, DocumentFlowIT, ChatFlowIT, ChromaVectorStoreIT : 26 tests)
+# (AuthFlowIT, NotebookFlowIT, DocumentFlowIT, ChatFlowIT, GraphFlowIT,
+#  ChromaVectorStoreIT : 30 tests + 1 ignore si Chroma est arrete)
 mvn -f backend/pom.xml verify
 ```
 
@@ -175,6 +176,54 @@ avec `grounded=true` et des `sources` reelles (document, page, extrait). Sans do
 notebook, la reponse est un refus explicite avec `grounded=false` et aucune source. Le detail est
 dans [`docs/11-chat-rag.md`](docs/11-chat-rag.md).
 
+### Verifier le GraphRAG manuellement
+
+```powershell
+$token = $auth.accessToken
+$headers = @{ Authorization = "Bearer $token" }
+
+# 1. Construire ou reconstruire le graphe (asynchrone)
+Invoke-RestMethod -Method Post `
+  -Uri "http://localhost:8080/api/v1/notebooks/$($notebook.id)/graph/reindex" `
+  -Headers $headers
+
+# 2. Suivre le statut jusqu'a INDEXED, puis explorer
+$graph = Invoke-RestMethod `
+  -Uri "http://localhost:8080/api/v1/notebooks/$($notebook.id)/graph" `
+  -Headers $headers
+$graph.status   # INDEXING -> INDEXED
+$graph.nodes    # entites avec alias et preuves
+$graph.edges    # relations fusionnees
+
+# 3. Rechercher une entite et afficher son voisinage sur 2 sauts
+$search = Invoke-RestMethod `
+  -Uri "http://localhost:8080/api/v1/notebooks/$($notebook.id)/graph/search?q=TCP" `
+  -Headers $headers
+Invoke-RestMethod `
+  -Uri "http://localhost:8080/api/v1/notebooks/$($notebook.id)/graph/entities/$($search.nodes[0].id)?depth=2" `
+  -Headers $headers
+
+# 4. Poser une question en mode GRAPH_RAG
+$conversation = Invoke-RestMethod -Method Post `
+  -Uri "http://localhost:8080/api/v1/notebooks/$($notebook.id)/conversations" `
+  -Headers $headers -ContentType 'application/json' -Body '{}'
+
+$ask = Invoke-RestMethod -Method Post `
+  -Uri "http://localhost:8080/api/v1/conversations/$($conversation.id)/messages" `
+  -Headers $headers -ContentType 'application/json' `
+  -Body (@{
+      question = 'Que garantit le protocole TCP ?'
+      mode = 'GRAPH_RAG'
+      clientRequestId = [guid]::NewGuid().ToString()
+  } | ConvertTo-Json)
+```
+
+Resultat attendu : le graphe passe `INDEXING` puis `INDEXED` avec des noeuds et aretes issus des
+documents. Une question couverte renvoie `grounded=true` avec des sources reelles ; une question
+hors graphe renvoie le refus type. Si le graphe n'est pas encore `INDEXED`, la reponse est
+`FAILED` avec `errorCode=GRAPH_NOT_INDEXED` : relancez la reindexation. Le detail est dans
+[`docs/12-graph-rag.md`](docs/12-graph-rag.md).
+
 ---
 
 ## 4. Configuration
@@ -244,8 +293,7 @@ Le chat est **asynchrone des la phase 1** :
 5. `clientRequestId` est unique par conversation : un rejeu renvoie **200** avec les memes
    identifiants, sans creer de doublon.
 6. Les messages en cours sont marques `FAILED` au redemarrage (aucune reponse fantome).
-7. Seul le mode `RAG` est accepte ; `GRAPH_RAG` et `HYBRID` renvoient `400` tant que les etapes
-   7-8 ne sont pas livrees.
+7. Les modes `RAG` et `GRAPH_RAG` sont acceptes ; `HYBRID` renvoie `400` jusqu'a l'etape 8.
 
 Ce contrat fonctionne a l'identique sur Web et Mobile, sans dependance au streaming HTTP.
 Le streaming token par token pourra etre ajoute plus tard pour le Web.
@@ -262,7 +310,7 @@ Le streaming token par token pourra etre ajoute plus tard pour le Web.
 | 4 | Upload, extraction PDF/DOCX, chunking | **Termine** |
 | 5 | Gemini embeddings, ChromaDB, ingestion asynchrone | **Termine** |
 | 6 | Chat RAG asynchrone, memoire, citations, refus | **Termine** |
-| 7 | GraphRAG : extraction, resolution, exploration | A faire |
+| 7 | GraphRAG : extraction, resolution, exploration | **Termine** |
 | 8 | Hybrid Retrieval (RRF) + comparaison des modes | A faire |
 | 9 | Frontend Web React | A faire |
 | 10 | Application Mobile Expo | A faire |
@@ -277,15 +325,15 @@ Le streaming token par token pourra etre ajoute plus tard pour le Web.
 - Routes publiques limitees a `/actuator/health`, `/actuator/info` et OpenAPI.
 - Erreurs 5xx sans stack trace ; `traceId` renvoye dans l'en-tete `X-Request-Id`.
 - Upload : type reel Tika (magic bytes), taille (15 Mo), SHA-256 anti-doublon et quota backend.
-- Isolation stricte `ownerId` / `notebookId`, verifiee par `NotebookFlowIT`, `DocumentFlowIT` et
-  `ChatFlowIT` (404 pour un compte etranger, jamais 403).
+- Isolation stricte `ownerId` / `notebookId`, verifiee par `NotebookFlowIT`, `DocumentFlowIT`,
+  `ChatFlowIT` et `GraphFlowIT` (404 pour un compte etranger, jamais 403).
 - Citations validees cote serveur : marqueurs inventes supprimes, aucune page fabriquee, refus
-  explicite apres une relance stricte.
+  explicite apres une relance stricte ; GraphRAG ne bascule jamais sur le vectoriel.
 - Suppression d'un notebook : documents, chunks, fichiers GridFS, collection Chroma,
-  conversations et messages nettoyes avant le notebook.
+  conversations, messages, noeuds et aretes du graphe nettoyes avant le notebook.
 - Secrets uniquement en variables d'environnement.
 
 Documentation detaillee : [`docs/01-architecture.md`](docs/01-architecture.md),
 [`docs/07-security.md`](docs/07-security.md), [`docs/08-notebooks.md`](docs/08-notebooks.md),
 [`docs/09-documents.md`](docs/09-documents.md), [`docs/10-ingestion.md`](docs/10-ingestion.md),
-[`docs/11-chat-rag.md`](docs/11-chat-rag.md).
+[`docs/11-chat-rag.md`](docs/11-chat-rag.md), [`docs/12-graph-rag.md`](docs/12-graph-rag.md).

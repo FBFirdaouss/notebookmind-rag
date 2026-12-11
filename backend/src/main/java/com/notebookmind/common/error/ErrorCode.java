@@ -43,6 +43,7 @@ public enum ErrorCode {
     DOCUMENT_NOT_READY(HttpStatus.CONFLICT, "Document non pret", "document-not-ready"),
     EMBEDDING_MODEL_MISMATCH(HttpStatus.CONFLICT, "Modele d'embeddings incompatible", "embedding-model-mismatch"),
     GRAPH_NOT_INDEXED(HttpStatus.CONFLICT, "Graphe non indexe", "graph-not-indexed"),
+    GRAPH_ENTITY_NOT_FOUND(HttpStatus.NOT_FOUND, "Entite introuvable", "graph-entity-not-found"),
     GRAPH_EXTRACTION_FAILED(HttpStatus.UNPROCESSABLE_ENTITY, "Extraction du graphe impossible", "graph-extraction-failed"),
 
     // IA

@@ -5,6 +5,9 @@ spring:
       auto-index-creation: true
 
 app:
+  graph:
+    # Les tests pilotent explicitement la reindexation : evite de melanger ingestion et graphe.
+    auto-index: false
   security:
     jwt:
       issuer: notebookmind-test

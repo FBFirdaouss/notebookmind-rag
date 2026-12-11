@@ -11,6 +11,7 @@ import com.notebookmind.notebook.NotebookService;
 import com.notebookmind.vectorstore.VectorStorePort;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.mongodb.core.FindAndModifyOptions;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Query;
@@ -49,6 +50,7 @@ class DocumentServiceTest {
     private DocumentIngestionDispatcher dispatcher;
     private VectorStorePort vectorStore;
     private MongoTemplate mongoTemplate;
+    private ApplicationEventPublisher eventPublisher;
     private DocumentService documentService;
     private Notebook notebook;
 
@@ -62,11 +64,13 @@ class DocumentServiceTest {
         dispatcher = mock(DocumentIngestionDispatcher.class);
         vectorStore = mock(VectorStorePort.class);
         mongoTemplate = mock(MongoTemplate.class);
+        eventPublisher = mock(ApplicationEventPublisher.class);
         notebook = new Notebook(OWNER, "Cours", null);
         when(notebookService.requireOwned(OWNER, NOTEBOOK)).thenReturn(notebook);
         documentService = new DocumentService(
                 documentRepository, chunkRepository, notebookService, storage,
-                uploadValidator, dispatcher, vectorStore, mongoTemplate, CLOCK);
+                uploadValidator, dispatcher, vectorStore, mongoTemplate,
+                eventPublisher, CLOCK);
     }
 
     @Test

@@ -3,6 +3,10 @@ package com.notebookmind.chat;
 import com.notebookmind.common.config.AppProperties;
 import com.notebookmind.common.error.ErrorCode;
 import com.notebookmind.embedding.EmbeddingException;
+import com.notebookmind.graph.GraphEvidence;
+import com.notebookmind.graph.GraphFact;
+import com.notebookmind.graph.GraphRetrievalService;
+import com.notebookmind.notebook.GraphStatus;
 import com.notebookmind.notebook.Notebook;
 import com.notebookmind.notebook.NotebookRepository;
 import com.notebookmind.rag.ChatTurn;
@@ -55,7 +59,6 @@ public class RagChatProcessor {
     static final String PROCESSING_FAILED = "CHAT_PROCESSING_FAILED";
     static final String VECTOR_STORE_UNAVAILABLE = "VECTOR_STORE_UNAVAILABLE";
     static final String CONTEXT_MISSING = "CHAT_CONTEXT_MISSING";
-
     private static final int MAX_HISTORY_CHARS = 8_000;
     private static final int MAX_EXCERPT_CHARS = 500;
 
@@ -63,6 +66,7 @@ public class RagChatProcessor {
     private final ConversationRepository conversationRepository;
     private final NotebookRepository notebookRepository;
     private final VectorRetrievalService retrievalService;
+    private final GraphRetrievalService graphRetrievalService;
     private final ObjectProvider<ChatModel> chatModels;
     private final MongoTemplate mongoTemplate;
     private final AppProperties properties;
@@ -74,6 +78,7 @@ public class RagChatProcessor {
                             ConversationRepository conversationRepository,
                             NotebookRepository notebookRepository,
                             VectorRetrievalService retrievalService,
+                            GraphRetrievalService graphRetrievalService,
                             ObjectProvider<ChatModel> chatModels,
                             MongoTemplate mongoTemplate,
                             AppProperties properties,
@@ -82,6 +87,7 @@ public class RagChatProcessor {
         this.conversationRepository = conversationRepository;
         this.notebookRepository = notebookRepository;
         this.retrievalService = retrievalService;
+        this.graphRetrievalService = graphRetrievalService;
         this.chatModels = chatModels;
         this.mongoTemplate = mongoTemplate;
         this.properties = properties;
@@ -121,11 +127,32 @@ public class RagChatProcessor {
                 return;
             }
 
-            List<RetrievedPassage> passages = retrievalService.retrieve(notebook, question.getContent());
-            if (passages.isEmpty()) {
-                finish(assistant.getId(), MessageStatus.COMPLETED, RagPromptBuilder.NO_ANSWER,
-                        List.of(), false, null, null, null, now);
-                return;
+            List<RetrievedPassage> passages;
+            List<GraphFact> graphFacts = List.of();
+            boolean graphMode = assistant.getMode() == ChatMode.GRAPH_RAG;
+            if (graphMode) {
+                if (notebook.getGraphStatus() != GraphStatus.INDEXED) {
+                    fail(assistant.getId(), ErrorCode.GRAPH_NOT_INDEXED.name(),
+                            "Le graphe de connaissances de ce notebook n'est pas pret. "
+                                    + "Lancez la reindexation du graphe puis reessayez.", now);
+                    return;
+                }
+                GraphEvidence evidence =
+                        graphRetrievalService.retrieve(notebook, question.getContent());
+                if (evidence.isEmpty()) {
+                    finish(assistant.getId(), MessageStatus.COMPLETED, RagPromptBuilder.NO_ANSWER,
+                            List.of(), false, null, null, null, now);
+                    return;
+                }
+                passages = evidence.passages();
+                graphFacts = evidence.facts();
+            } else {
+                passages = retrievalService.retrieve(notebook, question.getContent());
+                if (passages.isEmpty()) {
+                    finish(assistant.getId(), MessageStatus.COMPLETED, RagPromptBuilder.NO_ANSWER,
+                            List.of(), false, null, null, null, now);
+                    return;
+                }
             }
 
             markGenerating(assistant.getId(), now);
@@ -140,7 +167,10 @@ public class RagChatProcessor {
 
             List<ChatTurn> history = history(question);
             ChatResponse response = model.chat(ChatRequest.builder()
-                    .messages(promptBuilder.build(question.getContent(), passages, history))
+                    .messages(graphMode
+                            ? promptBuilder.buildGraph(
+                                    question.getContent(), passages, graphFacts, history)
+                            : promptBuilder.build(question.getContent(), passages, history))
                     .build());
             CitationValidator.CitationValidation validation =
                     citationValidator.validate(answerText(response), passages.size());
@@ -149,8 +179,11 @@ public class RagChatProcessor {
                 log.info("Message {} : aucune citation valide, relance stricte unique.",
                         assistant.getId());
                 response = model.chat(ChatRequest.builder()
-                        .messages(promptBuilder.buildRetry(
-                                question.getContent(), passages, history))
+                        .messages(graphMode
+                                ? promptBuilder.buildGraphRetry(
+                                        question.getContent(), passages, graphFacts, history)
+                                : promptBuilder.buildRetry(
+                                        question.getContent(), passages, history))
                         .build());
                 validation = citationValidator.validate(answerText(response), passages.size());
             }

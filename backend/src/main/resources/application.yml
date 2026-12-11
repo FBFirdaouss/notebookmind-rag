@@ -103,6 +103,8 @@ app:
     max-edges: 80
     max-entities-per-chunk: 12
     max-relations-per-chunk: 15
+    chunk-batch-size: 4
+    max-chars-per-call: 12000
     auto-index: true
   security:
     jwt:

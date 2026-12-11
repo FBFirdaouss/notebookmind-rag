@@ -197,14 +197,11 @@ class ChatFlowIT {
     }
 
     @Test
-    void shouldRejectGraphAndHybridModesUntilTheyAreImplemented() throws Exception {
+    void shouldRejectHybridModeUntilItIsImplemented() throws Exception {
         String token = register("modes@test.local").get("accessToken").asText();
         String notebookId = createNotebook(token, "Modes");
         String conversationId = createConversation(token, notebookId, null);
 
-        askExpecting(token, conversationId, "Question graphe", "GRAPH_RAG", "req-graph")
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));
         askExpecting(token, conversationId, "Question hybride", "HYBRID", "req-hybrid")
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.code").value("VALIDATION_FAILED"));

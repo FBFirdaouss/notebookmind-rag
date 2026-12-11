@@ -13,6 +13,7 @@ import com.notebookmind.vectorstore.VectorStoreException;
 import com.notebookmind.vectorstore.VectorStorePort;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.mongodb.core.FindAndModifyOptions;
 import org.springframework.data.mongodb.core.MongoTemplate;
@@ -55,6 +56,7 @@ public class DocumentService {
     private final DocumentIngestionDispatcher dispatcher;
     private final VectorStorePort vectorStore;
     private final MongoTemplate mongoTemplate;
+    private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
 
     public DocumentService(DocumentRepository documentRepository,
@@ -65,6 +67,7 @@ public class DocumentService {
                            DocumentIngestionDispatcher dispatcher,
                            VectorStorePort vectorStore,
                            MongoTemplate mongoTemplate,
+                           ApplicationEventPublisher eventPublisher,
                            Clock clock) {
         this.documentRepository = documentRepository;
         this.chunkRepository = chunkRepository;
@@ -74,6 +77,7 @@ public class DocumentService {
         this.dispatcher = dispatcher;
         this.vectorStore = vectorStore;
         this.mongoTemplate = mongoTemplate;
+        this.eventPublisher = eventPublisher;
         this.clock = clock;
     }
 
@@ -211,6 +215,20 @@ public class DocumentService {
         }
         documentRepository.delete(document);
         notebookService.releaseDocumentSlot(ownerId, notebookId);
+        publishDeleted(notebookId, documentId);
+    }
+
+    /**
+     * Previent l'indexeur du graphe sans bloquer la suppression : un echec de publication ne doit
+     * pas laisser un document visible alors qu'il est deja efface.
+     */
+    private void publishDeleted(String notebookId, String documentId) {
+        try {
+            eventPublisher.publishEvent(new DocumentDeletedEvent(notebookId, documentId));
+        } catch (RuntimeException exception) {
+            log.warn("Publication de l'evenement de suppression du document {} impossible : {}",
+                    documentId, exception.getMessage());
+        }
     }
 
     private void rollbackUpload(Document document, String storedFileId, String ownerId, String notebookId) {

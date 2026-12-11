@@ -118,8 +118,8 @@ public class ConversationService {
      * Enregistre la question et cree le message assistant en attente, puis soumet le traitement
      * asynchrone.
      *
-     * <p>Seul le mode {@code RAG} est disponible a cette etape. Les modes {@code GRAPH_RAG} et
-     * {@code HYBRID} sont refuses explicitement au lieu de renvoyer une reponse non fondee.</p>
+     * <p>A cette etape, {@code RAG} et {@code GRAPH_RAG} sont disponibles. Le mode
+     * {@code HYBRID} est refuse explicitement au lieu de renvoyer une reponse non fondee.</p>
      */
     public AskOutcome ask(String ownerId,
                           String notebookId,
@@ -128,11 +128,11 @@ public class ConversationService {
         notebookService.requireOwned(ownerId, notebookId);
         Conversation conversation = requireOwned(ownerId, notebookId, conversationId);
 
-        if (request.mode() != ChatMode.RAG) {
+        if (request.mode() == ChatMode.HYBRID) {
             throw new AppException(
                     ErrorCode.VALIDATION_FAILED,
-                    "Le mode " + request.mode() + " n'est pas encore disponible. "
-                            + "Utilisez le mode RAG.");
+                    "Le mode HYBRID n'est pas encore disponible. "
+                            + "Utilisez le mode RAG ou GRAPH_RAG.");
         }
 
         String clientRequestId = normalizeClientRequestId(request.clientRequestId());

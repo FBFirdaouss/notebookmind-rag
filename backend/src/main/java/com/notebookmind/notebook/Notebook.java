@@ -145,7 +145,8 @@ public class Notebook {
     }
 
     public GraphStatus getGraphStatus() {
-        return graphStatus;
+        // Les notebooks crees avant l'etape 7 n'ont pas le champ en base.
+        return graphStatus == null ? GraphStatus.NOT_INDEXED : graphStatus;
     }
 
     public Instant getCreatedAt() {

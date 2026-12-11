@@ -174,6 +174,6 @@ class ChromaVectorStoreIT {
                         "default_tenant", "default_database"),
                 new AppProperties.Ingestion(15_728_640, 4, 700, 120, 2, 32),
                 new AppProperties.Rag(20, 0.35, 12, 6000, 60, 0.8, 4),
-                new AppProperties.Graph(true, 2, 40, 80, 12, 15, true));
+                new AppProperties.Graph(true, 2, 40, 80, 12, 15, 4, 12000, true));
     }
 }

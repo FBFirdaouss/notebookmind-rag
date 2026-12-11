@@ -8,6 +8,8 @@ public interface DocumentChunkRepository extends MongoRepository<DocumentChunk, 
 
     List<DocumentChunk> findByNotebookIdAndDocumentIdOrderByChunkIndexAsc(String notebookId, String documentId);
 
+    List<DocumentChunk> findByNotebookIdOrderByDocumentIdAscChunkIndexAsc(String notebookId);
+
     long deleteByNotebookIdAndDocumentId(String notebookId, String documentId);
 
     long deleteByNotebookId(String notebookId);

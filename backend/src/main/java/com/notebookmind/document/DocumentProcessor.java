@@ -18,6 +18,7 @@ import com.notebookmind.vectorstore.VectorStoreException;
 import com.notebookmind.vectorstore.VectorStorePort;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;
@@ -56,6 +57,7 @@ public class DocumentProcessor {
     private final EmbeddingService embeddingService;
     private final VectorStorePort vectorStore;
     private final EmbeddingFingerprint fingerprint;
+    private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
 
     public DocumentProcessor(DocumentRepository documentRepository,
@@ -66,6 +68,7 @@ public class DocumentProcessor {
                              DocumentChunker chunker,
                              EmbeddingService embeddingService,
                              VectorStorePort vectorStore,
+                             ApplicationEventPublisher eventPublisher,
                              AppProperties properties,
                              Clock clock) {
         this.documentRepository = documentRepository;
@@ -76,6 +79,7 @@ public class DocumentProcessor {
         this.chunker = chunker;
         this.embeddingService = embeddingService;
         this.vectorStore = vectorStore;
+        this.eventPublisher = eventPublisher;
         this.fingerprint = EmbeddingFingerprint.from(properties.ai().embedding());
         this.clock = clock;
     }
@@ -153,6 +157,7 @@ public class DocumentProcessor {
             documentRepository.save(document);
             log.info("Document {} pret : {} page(s), {} chunk(s) indexes.",
                     document.getId(), extracted.pageCount(), savedChunks.size());
+            publishReady(document);
         } catch (DocumentExtractionException exception) {
             log.warn("Extraction impossible pour le document {} : {}",
                     document.getId(), exception.getMessage());
@@ -205,6 +210,20 @@ public class DocumentProcessor {
             documentRepository.save(document);
         } catch (Exception exception) {
             log.error("Impossible d'enregistrer l'echec du document {}", document.getId(), exception);
+        }
+    }
+
+    /**
+     * Publie l'evenement sans jamais faire echouer l'ingestion : un auditeur defaillant (graphe)
+     * ne doit pas transformer un document pret en document en echec.
+     */
+    private void publishReady(Document document) {
+        try {
+            eventPublisher.publishEvent(
+                    new DocumentReadyEvent(document.getNotebookId(), document.getId()));
+        } catch (RuntimeException exception) {
+            log.warn("Publication de l'evenement READY du document {} impossible : {}",
+                    document.getId(), exception.getMessage());
         }
     }
 
