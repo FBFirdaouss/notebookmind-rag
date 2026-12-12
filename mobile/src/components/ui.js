@@ -18,7 +18,7 @@ export function Badge({ tone = 'neutral', label }) {
   )
 }
 
-export function ErrorBanner({ title = 'Une erreur est survenue', error }) {
+export function ErrorBanner({ title = 'Something went wrong', error }) {
   if (!error) return null
   const message = error.message || 'Reessayez.'
   const violations = error.violations || []
@@ -101,7 +101,7 @@ export function EmptyState({ icon = '◇', title, description, children }) {
   )
 }
 
-export function LoadingView({ label = 'Chargement…' }) {
+export function LoadingView({ label = 'Loading…' }) {
   return (
     <View style={styles.loading}>
       <ActivityIndicator size="large" color={colors.primary} />

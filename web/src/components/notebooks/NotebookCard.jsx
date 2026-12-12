@@ -19,7 +19,7 @@ export default function NotebookCard({ notebook, onEdit, onDelete }) {
           {graphStatusLabel(notebook.graphStatus)}
         </Badge>
         <span className="notebook-card-time">
-          Modifie {formatRelative(notebook.updatedAt)}
+          Updated {formatRelative(notebook.updatedAt)}
         </span>
       </div>
 
@@ -28,7 +28,7 @@ export default function NotebookCard({ notebook, onEdit, onDelete }) {
         <p className="notebook-card-description">
           {notebook.description
             ? truncate(notebook.description, 170)
-            : 'Aucune description pour ce notebook.'}
+            : 'No description for this notebook.'}
         </p>
       </Link>
 
@@ -46,17 +46,17 @@ export default function NotebookCard({ notebook, onEdit, onDelete }) {
 
       <div className="notebook-card-actions">
         <Link className="button small" to={`/notebooks/${notebook.id}`}>
-          Ouvrir
+          Open
         </Link>
         <button type="button" className="button ghost small" onClick={() => onEdit(notebook)}>
-          Modifier
+          Edit
         </button>
         <button
           type="button"
           className="button ghost small danger-text"
           onClick={() => onDelete(notebook)}
         >
-          Supprimer
+          Delete
         </button>
       </div>
     </article>

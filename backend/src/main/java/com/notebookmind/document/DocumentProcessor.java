@@ -172,7 +172,7 @@ public class DocumentProcessor {
             log.error("Indexation Chroma impossible pour le document {}", document.getId(), exception);
             cleanupVectors(notebook, document);
             fail(document, VECTOR_INDEXING_FAILED,
-                    "L'index vectoriel est indisponible. Verifiez ChromaDB puis relancez la reindexation.");
+                    "The vector index is unavailable. Check ChromaDB and restart the indexing.");
         } catch (Exception exception) {
             log.error("Traitement impossible pour le document {}", document.getId(), exception);
             cleanupVectors(notebook, document);

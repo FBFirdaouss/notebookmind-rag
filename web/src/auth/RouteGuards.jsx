@@ -7,7 +7,7 @@ export function ProtectedRoute() {
   const location = useLocation()
 
   if (status === 'loading') {
-    return <PageLoader label="Ouverture de votre espace…" />
+    return <PageLoader label="Opening your workspace…" />
   }
   if (status !== 'authenticated') {
     return <Navigate to="/login" replace state={{ from: location }} />
@@ -19,7 +19,7 @@ export function PublicOnlyRoute() {
   const { status } = useAuth()
 
   if (status === 'loading') {
-    return <PageLoader label="Verification de la session…" />
+    return <PageLoader label="Checking your session…" />
   }
   if (status === 'authenticated') {
     return <Navigate to="/" replace />

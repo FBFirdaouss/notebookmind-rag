@@ -21,8 +21,8 @@ import { formatRelative, graphStatusLabel, statusTone } from '../utils/format'
 const TABS = [
   { id: 'documents', label: 'Documents' },
   { id: 'chat', label: 'Chat' },
-  { id: 'graph', label: 'Graphe' },
-  { id: 'compare', label: 'Comparaison' },
+  { id: 'graph', label: 'Graph' },
+  { id: 'compare', label: 'Comparison' },
 ]
 
 export default function NotebookScreen({ notebookId, onBack }) {
@@ -58,7 +58,7 @@ export default function NotebookScreen({ notebookId, onBack }) {
           setNotebook(null)
           setNotFound(true)
         } else if (!silent) {
-          setError(isApiError(caught) ? caught : { message: 'Chargement impossible.' })
+          setError(isApiError(caught) ? caught : { message: 'Could not load.' })
         }
       } finally {
         if (!silent) setLoading(false)
@@ -82,7 +82,7 @@ export default function NotebookScreen({ notebookId, onBack }) {
 
   const submitEdit = async () => {
     if (!title.trim()) {
-      setFormError({ message: 'Le titre est obligatoire.' })
+      setFormError({ message: 'Title is required.' })
       return
     }
     setSaving(true)
@@ -95,7 +95,7 @@ export default function NotebookScreen({ notebookId, onBack }) {
       setNotebook((current) => ({ ...current, ...updated }))
       setEditing(false)
     } catch (caught) {
-      setFormError(isApiError(caught) ? caught : { message: 'Enregistrement impossible.' })
+      setFormError(isApiError(caught) ? caught : { message: 'Could not save.' })
     } finally {
       setSaving(false)
     }
@@ -103,19 +103,19 @@ export default function NotebookScreen({ notebookId, onBack }) {
 
   const confirmDelete = () => {
     Alert.alert(
-      'Supprimer ce notebook ?',
+      'Delete this notebook?',
       `« ${notebook.title} » et tout son contenu seront definitivement supprimes.`,
       [
-        { text: 'Annuler', style: 'cancel' },
+        { text: 'Cancel', style: 'cancel' },
         {
-          text: 'Supprimer',
+          text: 'Delete',
           style: 'destructive',
           onPress: async () => {
             try {
               await notebooksApi.remove(notebook.id)
               onBack()
             } catch (caught) {
-              setError(isApiError(caught) ? caught : { message: 'Suppression impossible.' })
+              setError(isApiError(caught) ? caught : { message: 'Could not delete.' })
             }
           },
         },
@@ -133,9 +133,9 @@ export default function NotebookScreen({ notebookId, onBack }) {
         <EmptyState
           icon="∅"
           title="Notebook introuvable"
-          description="Ce notebook n’existe pas ou appartient a un autre compte. Aucun contenu n’est partage entre utilisateurs."
+          description="This notebook does not exist or belongs to another account. Content is never shared between users."
         >
-          <PrimaryButton title="Revenir a mes notebooks" onPress={onBack} style={styles.emptyButton} />
+          <PrimaryButton title="Back to my notebooks" onPress={onBack} style={styles.emptyButton} />
         </EmptyState>
       </View>
     )
@@ -144,9 +144,9 @@ export default function NotebookScreen({ notebookId, onBack }) {
   if (!notebook) {
     return (
       <View style={styles.pad}>
-        <ErrorBanner title="Chargement impossible" error={error} />
+        <ErrorBanner title="Could not load" error={error} />
         <PrimaryButton title="Reessayer" onPress={() => load()} />
-        <GhostButton title="Revenir a mes notebooks" onPress={onBack} />
+        <GhostButton title="Back to my notebooks" onPress={onBack} />
       </View>
     )
   }
@@ -155,7 +155,7 @@ export default function NotebookScreen({ notebookId, onBack }) {
     <View style={styles.flex}>
       <ScrollView contentContainerStyle={styles.headerPad} keyboardShouldPersistTaps="handled">
         <Pressable onPress={onBack} accessibilityRole="button">
-          <Text style={styles.backLink}>← Mes notebooks</Text>
+          <Text style={styles.backLink}>← My notebooks</Text>
         </Pressable>
 
         <Text style={styles.title}>{notebook.title}</Text>
@@ -163,7 +163,7 @@ export default function NotebookScreen({ notebookId, onBack }) {
         <View style={styles.metaRow}>
           <Badge tone={statusTone(notebook.graphStatus)} label={graphStatusLabel(notebook.graphStatus)} />
           <Text style={styles.meta}>
-            {notebook.documentCount || 0} / {notebook.documentLimit || 4} documents · Modifie{' '}
+            {notebook.documentCount || 0} / {notebook.documentLimit || 4} documents · Updated{' '}
             {formatRelative(notebook.updatedAt)}
           </Text>
         </View>
@@ -172,10 +172,10 @@ export default function NotebookScreen({ notebookId, onBack }) {
 
         {editing ? (
           <View style={styles.formCard}>
-            <ErrorBanner title="Enregistrement impossible" error={formError} />
-            <Field label="Titre" value={title} onChangeText={setTitle} maxLength={120} editable={!saving} />
+            <ErrorBanner title="Could not save" error={formError} />
+            <Field label="Title" value={title} onChangeText={setTitle} maxLength={120} editable={!saving} />
             <Field
-              label="Description (optionnelle)"
+              label="Description (optional)"
               value={description}
               onChangeText={setDescription}
               maxLength={2000}
@@ -183,13 +183,13 @@ export default function NotebookScreen({ notebookId, onBack }) {
               numberOfLines={3}
               editable={!saving}
             />
-            <PrimaryButton title={saving ? 'Enregistrement…' : 'Enregistrer'} onPress={submitEdit} loading={saving} />
-            <GhostButton title="Annuler" onPress={() => setEditing(false)} disabled={saving} />
+            <PrimaryButton title={saving ? 'Enregistrement…' : 'Save'} onPress={submitEdit} loading={saving} />
+            <GhostButton title="Cancel" onPress={() => setEditing(false)} disabled={saving} />
           </View>
         ) : (
           <View style={styles.actionsRow}>
-            <GhostButton title="Modifier" onPress={startEdit} />
-            <GhostButton title="Supprimer" danger onPress={confirmDelete} />
+            <GhostButton title="Edit" onPress={startEdit} />
+            <GhostButton title="Delete" danger onPress={confirmDelete} />
           </View>
         )}
       </ScrollView>

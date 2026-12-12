@@ -22,14 +22,14 @@ export default function LoginScreen({ onSwitchToRegister }) {
   const submit = async () => {
     setError(null)
     if (!email.trim() || !password) {
-      setError({ message: 'Renseignez votre email et votre mot de passe.' })
+      setError({ message: 'Enter your email and password.' })
       return
     }
     setBusy(true)
     try {
       await login({ email: email.trim(), password })
     } catch (caught) {
-      setError(isApiError(caught) ? caught : { message: 'Connexion impossible. Reessayez.' })
+      setError(isApiError(caught) ? caught : { message: 'Sign-in failed. Please try again.' })
     } finally {
       setBusy(false)
     }
@@ -42,10 +42,10 @@ export default function LoginScreen({ onSwitchToRegister }) {
     >
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
         <Text style={styles.eyebrow}>Bon retour</Text>
-        <Text style={styles.title}>Connexion</Text>
-        <Text style={styles.subtitle}>Retrouvez vos notebooks et vos conversations.</Text>
+        <Text style={styles.title}>Sign in</Text>
+        <Text style={styles.subtitle}>Find your notebooks and conversations again.</Text>
 
-        <ErrorBanner title="Connexion refusee" error={error} />
+        <ErrorBanner title="Sign-in failed" error={error} />
 
         <Field
           label="Email"
@@ -55,12 +55,12 @@ export default function LoginScreen({ onSwitchToRegister }) {
           autoCorrect={false}
           keyboardType="email-address"
           autoComplete="email"
-          placeholder="vous@universite.fr"
+          placeholder="you@university.edu"
           editable={!busy}
           returnKeyType="next"
         />
         <Field
-          label="Mot de passe"
+          label="Password"
           value={password}
           onChangeText={setPassword}
           secureTextEntry
@@ -70,7 +70,7 @@ export default function LoginScreen({ onSwitchToRegister }) {
           returnKeyType="done"
           onSubmitEditing={submit}
         />
-        <PrimaryButton title={busy ? 'Connexion…' : 'Se connecter'} onPress={submit} loading={busy} />
+        <PrimaryButton title={busy ? 'Signing in…' : 'Se connecter'} onPress={submit} loading={busy} />
         <GhostButton
           title="Pas encore de compte ? Creer un compte"
           onPress={onSwitchToRegister}

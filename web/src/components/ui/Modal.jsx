@@ -63,7 +63,7 @@ export default function Modal({
           <button
             type="button"
             className="icon-button"
-            aria-label="Fermer"
+            aria-label="Close"
             onClick={onClose}
           >
             ×

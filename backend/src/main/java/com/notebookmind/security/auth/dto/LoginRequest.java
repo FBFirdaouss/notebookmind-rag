@@ -5,13 +5,13 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 public record LoginRequest(
-        @NotBlank(message = "L'email est obligatoire.")
-        @Email(message = "Format d'email invalide.")
-        @Size(max = 254, message = "L'email ne peut pas depasser 254 caracteres.")
+        @NotBlank(message = "Email is required.")
+        @Email(message = "Invalid email format.")
+        @Size(max = 254, message = "The email cannot exceed 254 characters.")
         String email,
 
-        @NotBlank(message = "Le mot de passe est obligatoire.")
-        @Size(max = 128, message = "Le mot de passe ne peut pas depasser 128 caracteres.")
+        @NotBlank(message = "Password is required.")
+        @Size(max = 128, message = "The password cannot exceed 128 characters.")
         String password
 ) {
 }

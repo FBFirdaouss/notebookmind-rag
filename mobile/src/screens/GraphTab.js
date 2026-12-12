@@ -61,7 +61,7 @@ export default function GraphTab({ notebook, onNotebookChanged }) {
           }
         }
       } catch (caught) {
-        if (!silent) setError(toError(caught, 'Chargement du graphe impossible.'))
+        if (!silent) setError(toError(caught, 'Could not load the graph.'))
       } finally {
         if (!silent) {
           setLoading(false)
@@ -108,7 +108,7 @@ export default function GraphTab({ notebook, onNotebookChanged }) {
       const result = await graphApi.search(notebook.id, query)
       setSearchResults(result.nodes || [])
     } catch (caught) {
-      setError(toError(caught, 'Recherche dans le graphe impossible.'))
+      setError(toError(caught, 'Graph search failed.'))
     } finally {
       setSearching(false)
     }
@@ -130,7 +130,7 @@ export default function GraphTab({ notebook, onNotebookChanged }) {
       setSelectedId(result.entityId)
       setDepth(requestedDepth)
     } catch (caught) {
-      setError(toError(caught, 'Exploration du voisinage impossible.'))
+      setError(toError(caught, 'Could not explore the neighborhood.'))
     } finally {
       setViewLoading(false)
     }
@@ -150,10 +150,10 @@ export default function GraphTab({ notebook, onNotebookChanged }) {
 
   const confirmReindex = () => {
     Alert.alert(
-      'Reconstruire le graphe ?',
-      'Le graphe entier sera supprime puis reconstruit a partir des chunks indexes. Les documents et les conversations ne sont pas modifies.',
+      'Rebuild the graph?',
+      'The entire graph will be deleted and rebuilt from the indexed chunks. Documents and conversations are not modified.',
       [
-        { text: 'Annuler', style: 'cancel' },
+        { text: 'Cancel', style: 'cancel' },
         {
           text: 'Reconstruire',
           onPress: async () => {
@@ -173,7 +173,7 @@ export default function GraphTab({ notebook, onNotebookChanged }) {
               lastStatusRef.current = updated.status
               changedRef.current?.()
             } catch (caught) {
-              setError(toError(caught, 'Reindexation du graphe impossible.'))
+              setError(toError(caught, 'Graph reindexing failed.'))
             } finally {
               setReindexing(false)
             }
@@ -184,7 +184,7 @@ export default function GraphTab({ notebook, onNotebookChanged }) {
   }
 
   if (loading && !graph) {
-    return <LoadingView label="Chargement du graphe…" />
+    return <LoadingView label="Loading the graph…" />
   }
 
   const status = graph?.status || notebook.graphStatus
@@ -208,7 +208,7 @@ export default function GraphTab({ notebook, onNotebookChanged }) {
     >
       <View style={styles.headerRow}>
         <View style={styles.headerText}>
-          <Text style={styles.heading}>Graphe de connaissances</Text>
+          <Text style={styles.heading}>Knowledge graph</Text>
           <Text style={styles.subheading}>
             {nodeCount} entites · {edgeCount} relations. Reconstruit a partir des documents.
           </Text>
@@ -216,7 +216,7 @@ export default function GraphTab({ notebook, onNotebookChanged }) {
         <Badge tone={statusTone(status)} label={graphStatusLabel(status)} />
       </View>
 
-      <ErrorBanner title="Graphe de connaissances" error={error} />
+      <ErrorBanner title="Knowledge graph" error={error} />
 
       {graph && graph.enabled === false ? (
         <Text style={styles.noteDanger}>
@@ -225,8 +225,8 @@ export default function GraphTab({ notebook, onNotebookChanged }) {
       ) : null}
       {graph?.truncated ? (
         <Text style={styles.note}>
-          La vue est tronquee par la limite du serveur : utilisez la recherche pour cibler une
-          entite.
+          The view is truncated by the server limit: use search to target an
+          entity.
         </Text>
       ) : null}
 
@@ -234,7 +234,7 @@ export default function GraphTab({ notebook, onNotebookChanged }) {
         <View style={styles.progressBox}>
           <ActivityIndicator size="large" color={colors.progress} />
           <View style={styles.progressText}>
-            <Text style={styles.progressTitle}>Reconstruction du graphe en cours…</Text>
+            <Text style={styles.progressTitle}>Rebuilding the graph…</Text>
             <Text style={styles.progressHint}>
               L’extraction continue en arriere-plan ; cette page se rafraichit automatiquement.
             </Text>
@@ -243,11 +243,11 @@ export default function GraphTab({ notebook, onNotebookChanged }) {
       ) : status === 'NOT_INDEXED' ? (
         <EmptyState
           icon="◈"
-          title="Aucun graphe pour ce notebook"
-          description="Importez des documents puis lancez la reindexation. Le graphe est un index reconstructible : il ne remplace jamais le texte source."
+          title="No graph for this notebook"
+          description="Import documents then start the indexing. The graph is a rebuildable index: it never replaces the source text."
         >
           <PrimaryButton
-            title="Construire le graphe"
+            title="Build the graph"
             onPress={confirmReindex}
             loading={reindexing}
             disabled={graph?.enabled === false}
@@ -257,11 +257,11 @@ export default function GraphTab({ notebook, onNotebookChanged }) {
       ) : status === 'FAILED' ? (
         <EmptyState
           icon="!"
-          title="La construction du graphe a echoue"
-          description="Verifiez la cle Gemini et les journaux du serveur, puis relancez la reindexation."
+          title="Graph construction failed"
+          description="Check the Gemini key and server logs, then restart the indexing."
         >
           <PrimaryButton
-            title="Relancer la reindexation"
+            title="Restart the indexing"
             onPress={confirmReindex}
             loading={reindexing}
             style={styles.emptyButton}
@@ -270,7 +270,7 @@ export default function GraphTab({ notebook, onNotebookChanged }) {
       ) : (
         <View>
           <Field
-            label="Rechercher une entite"
+            label="Search an entity"
             value={searchText}
             onChangeText={setSearchText}
             placeholder="TCP, protocole, latence…"
@@ -280,14 +280,14 @@ export default function GraphTab({ notebook, onNotebookChanged }) {
             editable={!searching}
           />
           <PrimaryButton
-            title={searching ? 'Recherche…' : 'Rechercher'}
+            title={searching ? 'Recherche…' : 'Search'}
             onPress={handleSearch}
             loading={searching}
           />
 
           {searchResults ? (
             searchResults.length === 0 ? (
-              <Text style={styles.note}>Aucune entite ne correspond a « {searchText.trim()} ».</Text>
+              <Text style={styles.note}>No entity matches “{searchText.trim()}”.</Text>
             ) : (
               <View style={styles.chipsRow}>
                 {searchResults.map((node) => (
@@ -318,7 +318,7 @@ export default function GraphTab({ notebook, onNotebookChanged }) {
             </View>
           ) : null}
           {view?.truncated ? (
-            <Text style={styles.note}>Sous-graphe tronque par la limite de noeuds ou d’aretes.</Text>
+            <Text style={styles.note}>Subgraph truncated by the node or edge limit.</Text>
           ) : null}
 
           {viewLoading ? (
@@ -326,11 +326,11 @@ export default function GraphTab({ notebook, onNotebookChanged }) {
           ) : !view || view.nodes.length === 0 ? (
             <EmptyState
               icon="◇"
-              title="Graphe vide"
-              description="Aucune entite n’a ete extraite. Verifiez que les documents sont prets puis relancez la reindexation."
+              title="Empty graph"
+              description="No entities were extracted. Check that the documents are ready, then restart the indexing."
             >
               <PrimaryButton
-                title="Relancer la reindexation"
+                title="Restart the indexing"
                 onPress={confirmReindex}
                 loading={reindexing}
                 style={styles.emptyButton}
@@ -362,14 +362,14 @@ export default function GraphTab({ notebook, onNotebookChanged }) {
                   <Text style={styles.detailsTitle}>{selectedNode.name}</Text>
                   <Badge tone="neutral" label={selectedNode.type} />
                   <Text style={styles.detailsDescription}>
-                    {selectedNode.description || 'Aucune description fournie par l’extraction.'}
+                    {selectedNode.description || 'No description provided by the extraction.'}
                   </Text>
                   {selectedNode.aliases?.length > 0 ? (
                     <Text style={styles.detailsAliases}>
                       Alias : {selectedNode.aliases.join(', ')}
                     </Text>
                   ) : null}
-                  <Text style={styles.depthLabel}>Profondeur d’exploration</Text>
+                  <Text style={styles.depthLabel}>Exploration depth</Text>
                   <View style={styles.modeRow}>
                     {DEPTHS.map((value) => (
                       <Pressable
@@ -383,19 +383,19 @@ export default function GraphTab({ notebook, onNotebookChanged }) {
                             depth === value ? styles.modeOptionTextActive : null,
                           ]}
                         >
-                          {value} saut{value > 1 ? 's' : ''}
+                          {value} hop{value > 1 ? 's' : ''}
                         </Text>
                       </Pressable>
                     ))}
                   </View>
                   <PrimaryButton
-                    title="Explorer le voisinage"
+                    title="Explore neighborhood"
                     onPress={() => openNeighborhood(selectedNode.id, depth)}
                     loading={viewLoading}
                   />
                 </View>
               ) : (
-                <Text style={styles.hint}>Touchez une entite pour voir son detail.</Text>
+                <Text style={styles.hint}>Tap an entity to see its details.</Text>
               )}
 
               {view.edges?.length > 0 ? (
@@ -414,7 +414,7 @@ export default function GraphTab({ notebook, onNotebookChanged }) {
           )}
 
           <GhostButton
-            title={reindexing ? 'Reindexation…' : 'Reindexer le graphe'}
+            title={reindexing ? 'Reindexation…' : 'Reindex the graph'}
             onPress={confirmReindex}
             disabled={reindexing || indexing}
           />

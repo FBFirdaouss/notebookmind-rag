@@ -8,7 +8,7 @@ export default function AskForm({ mode, onModeChange, onSubmit, disabled }) {
   const submit = async () => {
     const trimmed = question.trim()
     if (!trimmed) {
-      setLocalError('Ecrivez une question avant d’envoyer.')
+      setLocalError('Write a question before sending.')
       return
     }
     setLocalError(null)
@@ -41,20 +41,20 @@ export default function AskForm({ mode, onModeChange, onSubmit, disabled }) {
               }
             }
           }}
-          placeholder="Posez une question sur vos documents…"
+          placeholder="Ask a question about your documents…"
           rows={2}
           maxLength={4000}
           disabled={disabled}
-          aria-label="Votre question"
+          aria-label="Your question"
         />
         <button type="submit" className="button primary ask-submit" disabled={disabled}>
-          {disabled ? 'Traitement…' : 'Envoyer'}
+          {disabled ? 'Processing…' : 'Send'}
         </button>
       </div>
       <div className="ask-options">
         <ModeSelector value={mode} onChange={onModeChange} disabled={disabled} compact />
         <span className="ask-help">
-          Entree pour envoyer, Maj+Entree pour une nouvelle ligne.
+          Enter to send, Shift+Enter for a new line.
         </span>
       </div>
     </form>

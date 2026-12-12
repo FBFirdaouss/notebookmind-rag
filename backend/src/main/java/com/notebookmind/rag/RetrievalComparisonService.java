@@ -123,7 +123,7 @@ public class RetrievalComparisonService {
                     ChatMode.GRAPH_RAG,
                     RetrievalComparisonStatus.GRAPH_DISABLED,
                     elapsed(start),
-                    "Le graphe de connaissances est desactive par la configuration.");
+                    "The knowledge graph is disabled by the configuration.");
         }
         if (notebook.getGraphStatus() != GraphStatus.INDEXED) {
             return failure(

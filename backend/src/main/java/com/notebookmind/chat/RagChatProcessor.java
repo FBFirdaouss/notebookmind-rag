@@ -121,14 +121,14 @@ public class RagChatProcessor {
                     : messageRepository.findById(assistant.getReplyToMessageId()).orElse(null);
             if (conversation == null || question == null) {
                 fail(assistant.getId(), CONTEXT_MISSING,
-                        "La conversation ou la question associee n'existe plus.", now);
+                        "The associated conversation or question no longer exists.", now);
                 return;
             }
 
             Notebook notebook = notebookRepository.findById(conversation.getNotebookId()).orElse(null);
             if (notebook == null) {
                 fail(assistant.getId(), CONTEXT_MISSING,
-                        "Le notebook associe a cette conversation n'existe plus.", now);
+                        "The notebook associated with this conversation no longer exists.", now);
                 return;
             }
 
@@ -139,8 +139,8 @@ public class RagChatProcessor {
             if (graphMode) {
                 if (notebook.getGraphStatus() != GraphStatus.INDEXED) {
                     fail(assistant.getId(), ErrorCode.GRAPH_NOT_INDEXED.name(),
-                            "Le graphe de connaissances de ce notebook n'est pas pret. "
-                                    + "Lancez la reindexation du graphe puis reessayez.", now);
+                            "The knowledge graph of this notebook is not ready. "
+                                    + "Start graph reindexing and try again.", now);
                     return;
                 }
                 GraphEvidence evidence =
@@ -177,7 +177,7 @@ public class RagChatProcessor {
             ChatModel model = chatModels.getIfAvailable();
             if (model == null) {
                 fail(assistant.getId(), ErrorCode.AI_PROVIDER_ERROR.name(),
-                        "La cle API Gemini n'est pas configuree : impossible de generer une reponse.",
+                        "The Gemini API key is not configured: cannot generate a response.",
                         now);
                 return;
             }
@@ -227,11 +227,11 @@ public class RagChatProcessor {
             log.error("Recherche vectorielle impossible pour le message {}",
                     assistant.getId(), exception);
             fail(assistant.getId(), VECTOR_STORE_UNAVAILABLE,
-                    "L'index vectoriel est indisponible. Verifiez ChromaDB puis reessayez.", now);
+                    "The vector index is unavailable. Check ChromaDB and try again.", now);
         } catch (Exception exception) {
             log.error("Generation impossible pour le message {}", assistant.getId(), exception);
             fail(assistant.getId(), PROCESSING_FAILED,
-                    "La generation de la reponse a echoue. Reessayez.", now);
+                    "Response generation failed. Please try again.", now);
         }
     }
 

@@ -30,11 +30,11 @@ describe('client API', () => {
   it('convertit un ProblemDetail en ApiError', async () => {
     const fetchMock = vi.fn().mockResolvedValue(
       jsonResponse(400, {
-        title: 'Requete invalide',
-        detail: 'Le titre est obligatoire.',
+        title: 'Invalid request',
+        detail: 'Title is required.',
         code: 'VALIDATION_FAILED',
         traceId: 'trace-42',
-        errors: [{ field: 'title', message: 'ne doit pas etre vide' }],
+        errors: [{ field: 'title', message: 'must not be empty' }],
       }),
     )
     vi.stubGlobal('fetch', fetchMock)
@@ -48,10 +48,10 @@ describe('client API', () => {
       status: 400,
       code: 'VALIDATION_FAILED',
       traceId: 'trace-42',
-      message: 'Le titre est obligatoire.',
+      message: 'Title is required.',
     })
     expect(failure.violations).toEqual([
-      { field: 'title', message: 'ne doit pas etre vide' },
+      { field: 'title', message: 'must not be empty' },
     ])
   })
 
@@ -165,7 +165,7 @@ describe('client API', () => {
       return Promise.resolve(
         jsonResponse(401, {
           code: 'INVALID_REFRESH_TOKEN',
-          detail: 'Jeton de renouvellement invalide.',
+          detail: 'Invalid refresh token.',
         }),
       )
     })

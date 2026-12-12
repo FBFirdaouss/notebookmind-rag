@@ -16,18 +16,18 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 function validate(form) {
   const errors = {}
   if (form.displayName.trim().length < 2 || form.displayName.trim().length > 80) {
-    errors.displayName = 'Le nom doit contenir entre 2 et 80 caracteres.'
+    errors.displayName = 'The name must be between 2 and 80 characters.'
   }
   if (!EMAIL_PATTERN.test(form.email.trim())) {
-    errors.email = 'Format d’email invalide.'
+    errors.email = 'Invalid email format.'
   }
   if (form.password.length < 10 || form.password.length > 128) {
-    errors.password = 'Le mot de passe doit contenir entre 10 et 128 caracteres.'
+    errors.password = 'The password must be between 10 and 128 characters.'
   } else if (!/[A-Za-z]/.test(form.password) || !/\d/.test(form.password)) {
-    errors.password = 'Le mot de passe doit contenir au moins une lettre et un chiffre.'
+    errors.password = 'The password must contain at least one letter and one digit.'
   }
   if (form.confirmPassword !== form.password) {
-    errors.confirmPassword = 'Les mots de passe ne correspondent pas.'
+    errors.confirmPassword = 'Passwords do not match.'
   }
   return errors
 }
@@ -72,7 +72,7 @@ export default function RegisterScreen({ onSwitchToLogin }) {
         setFieldErrors(violations)
         setError(caught)
       } else {
-        setError({ message: 'Inscription impossible. Reessayez.' })
+        setError({ message: 'Registration failed. Please try again.' })
       }
     } finally {
       setBusy(false)
@@ -87,12 +87,12 @@ export default function RegisterScreen({ onSwitchToLogin }) {
       <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
         <Text style={styles.eyebrow}>Premiere visite</Text>
         <Text style={styles.title}>Creer un compte</Text>
-        <Text style={styles.subtitle}>Vos notebooks restent prives et isoles par compte.</Text>
+        <Text style={styles.subtitle}>Your notebooks stay private and isolated per account.</Text>
 
-        <ErrorBanner title="Inscription impossible" error={error} />
+        <ErrorBanner title="Registration failed" error={error} />
 
         <Field
-          label="Nom affiche"
+          label="Display name"
           value={form.displayName}
           onChangeText={update('displayName')}
           autoComplete="name"
@@ -108,23 +108,23 @@ export default function RegisterScreen({ onSwitchToLogin }) {
           autoCorrect={false}
           keyboardType="email-address"
           autoComplete="email"
-          placeholder="vous@universite.fr"
+          placeholder="you@university.edu"
           editable={!busy}
           error={fieldErrors.email}
         />
         <Field
-          label="Mot de passe"
+          label="Password"
           value={form.password}
           onChangeText={update('password')}
           secureTextEntry
           autoComplete="new-password"
-          placeholder="10 caracteres minimum"
+          placeholder="10 characters minimum"
           editable={!busy}
           error={fieldErrors.password}
-          hint="Au moins une lettre et un chiffre."
+          hint="At least one letter and one digit."
         />
         <Field
-          label="Confirmer le mot de passe"
+          label="Confirm password"
           value={form.confirmPassword}
           onChangeText={update('confirmPassword')}
           secureTextEntry

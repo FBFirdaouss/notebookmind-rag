@@ -62,7 +62,7 @@ export default function NotebookPage() {
           setError(
             isApiError(caught)
               ? caught
-              : { message: 'Chargement du notebook impossible.' },
+              : { message: 'Could not load the notebook.' },
           )
         }
       } finally {
@@ -101,8 +101,8 @@ export default function NotebookPage() {
         badge: `${notebook.documentCount || 0}/${notebook.documentLimit || 4}`,
       },
       { id: 'chat', label: 'Chat' },
-      { id: 'graph', label: 'Graphe' },
-      { id: 'compare', label: 'Comparaison' },
+      { id: 'graph', label: 'Graph' },
+      { id: 'compare', label: 'Comparison' },
     ]
   }, [notebook])
 
@@ -117,7 +117,7 @@ export default function NotebookPage() {
       setFormError(
         isApiError(caught)
           ? caught
-          : { message: 'Enregistrement du notebook impossible.' },
+          : { message: 'Could not save the notebook.' },
       )
     } finally {
       setSaving(false)
@@ -134,7 +134,7 @@ export default function NotebookPage() {
       setError(
         isApiError(caught)
           ? caught
-          : { message: 'Suppression du notebook impossible.' },
+          : { message: 'Could not delete the notebook.' },
       )
       setDeleteOpen(false)
     } finally {
@@ -143,7 +143,7 @@ export default function NotebookPage() {
   }
 
   if (loading && !notebook) {
-    return <PageLoader label="Ouverture du notebook…" />
+    return <PageLoader label="Opening notebook…" />
   }
 
   if (notFound) {
@@ -152,7 +152,7 @@ export default function NotebookPage() {
         <EmptyState
           icon="∅"
           title="Notebook introuvable"
-          description="Ce notebook n’existe pas ou appartient a un autre compte. Aucun contenu n’est partage entre utilisateurs."
+          description="This notebook does not exist or belongs to another account. Content is never shared between users."
           action={
             <Link className="button primary" to="/">
               Revenir a mes notebooks
@@ -168,7 +168,7 @@ export default function NotebookPage() {
       <div className="page">
         {error ? (
           <ErrorBanner
-            title="Chargement impossible"
+            title="Could not load"
             message={error.message}
             traceId={error.traceId}
           >
@@ -184,7 +184,7 @@ export default function NotebookPage() {
   return (
     <div className="page notebook-page">
       <nav className="breadcrumb" aria-label="Fil d’Ariane">
-        <Link to="/">Mes notebooks</Link>
+        <Link to="/">My notebooks</Link>
         <span aria-hidden="true">/</span>
         <span>{notebook.title}</span>
       </nav>
@@ -200,7 +200,7 @@ export default function NotebookPage() {
             <span>
               {notebook.documentCount || 0} / {notebook.documentLimit || 4} documents
             </span>
-            <span>Modifie {formatRelative(notebook.updatedAt)}</span>
+            <span>Updated {formatRelative(notebook.updatedAt)}</span>
           </div>
         </div>
         <div className="notebook-actions">
@@ -212,14 +212,14 @@ export default function NotebookPage() {
               setEditing(true)
             }}
           >
-            Modifier
+            Edit
           </button>
           <button
             type="button"
             className="button ghost small danger-text"
             onClick={() => setDeleteOpen(true)}
           >
-            Supprimer
+            Delete
           </button>
         </div>
       </header>
@@ -232,12 +232,12 @@ export default function NotebookPage() {
           traceId={error.traceId}
         >
           <button type="button" className="button small" onClick={refreshNotebook}>
-            Rafraichir
+            Refresh
           </button>
         </ErrorBanner>
       ) : null}
 
-      <Tabs tabs={tabs} value={activeTab} onChange={setTab} ariaLabel="Sections du notebook" />
+      <Tabs tabs={tabs} value={activeTab} onChange={setTab} ariaLabel="Notebook sections" />
 
       <div className="tab-panel">
         {activeTab === 'documents' ? (
@@ -262,9 +262,9 @@ export default function NotebookPage() {
 
       <ConfirmDialog
         open={deleteOpen}
-        title="Supprimer ce notebook ?"
-        description={`« ${notebook.title} » et tout son contenu (documents, fichiers, conversations et graphe) seront definitivement supprimes.`}
-        confirmLabel="Supprimer"
+        title="Delete this notebook?"
+        description={`“${notebook.title}” and all its content (documents, files, conversations and graph) will be permanently deleted.`}
+        confirmLabel="Delete"
         busy={deleting}
         onConfirm={handleDelete}
         onCancel={() => setDeleteOpen(false)}

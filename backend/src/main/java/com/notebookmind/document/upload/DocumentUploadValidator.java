@@ -32,22 +32,22 @@ public class DocumentUploadValidator {
 
     public ValidatedUpload validate(MultipartFile file) {
         if (file == null || file.isEmpty()) {
-            throw new AppException(ErrorCode.VALIDATION_FAILED, "Le fichier est vide.");
+            throw new AppException(ErrorCode.VALIDATION_FAILED, "The file is empty.");
         }
         if (file.getSize() > maxFileSizeBytes) {
             throw new AppException(
                     ErrorCode.FILE_TOO_LARGE,
-                    "Le fichier depasse la taille maximale de " + (maxFileSizeBytes / (1024 * 1024)) + " Mo.");
+                    "The file exceeds the maximum size of " + (maxFileSizeBytes / (1024 * 1024)) + " MB.");
         }
 
         byte[] content;
         try {
             content = file.getBytes();
         } catch (IOException exception) {
-            throw new AppException(ErrorCode.INTERNAL_ERROR, "Lecture du fichier uploade impossible.");
+            throw new AppException(ErrorCode.INTERNAL_ERROR, "Unable to read the uploaded file.");
         }
         if (content.length == 0) {
-            throw new AppException(ErrorCode.VALIDATION_FAILED, "Le fichier est vide.");
+            throw new AppException(ErrorCode.VALIDATION_FAILED, "The file is empty.");
         }
 
         String filename = sanitizeFilename(file.getOriginalFilename());
@@ -55,7 +55,7 @@ public class DocumentUploadValidator {
         if (!SupportedDocumentTypes.isSupported(mimeType)) {
             throw new AppException(
                     ErrorCode.UNSUPPORTED_MEDIA_TYPE,
-                    "Format non supporte. Importez un PDF ou un DOCX (type detecte : " + mimeType + ").");
+                    "Unsupported format. Import a PDF or DOCX file (detected type: " + mimeType + ").");
         }
         return new ValidatedUpload(content, filename, mimeType, Hashing.sha256(content));
     }

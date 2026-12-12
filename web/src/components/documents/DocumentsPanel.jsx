@@ -86,15 +86,15 @@ export default function DocumentsPanel({ notebook, onNotebookChanged }) {
     }
     const extension = file.name.slice(file.name.lastIndexOf('.')).toLowerCase()
     if (!ACCEPTED_EXTENSIONS.includes(extension)) {
-      setUploadError('Seuls les fichiers PDF et DOCX sont acceptes.')
+      setUploadError('Only PDF and DOCX files are accepted.')
       return
     }
     if (file.size > MAX_BYTES) {
-      setUploadError('Le fichier depasse la limite de 15 Mo.')
+      setUploadError('The file exceeds the 15 MB limit.')
       return
     }
     if (quotaFull) {
-      setUploadError('Ce notebook a atteint sa limite de 4 documents.')
+      setUploadError('This notebook has reached its limit of 4 documents.')
       return
     }
     setUploading(true)
@@ -106,7 +106,7 @@ export default function DocumentsPanel({ notebook, onNotebookChanged }) {
       setUploadError(
         isApiError(caught)
           ? caught
-          : { message: 'Import impossible. Reessayez.' },
+          : { message: 'Import failed. Please try again.' },
       )
     } finally {
       setUploading(false)
@@ -152,7 +152,7 @@ export default function DocumentsPanel({ notebook, onNotebookChanged }) {
   }
 
   if (loading) {
-    return <PageLoader label="Chargement des documents…" />
+    return <PageLoader label="Loading documents…" />
   }
 
   const userMessage = uploadError || error
@@ -163,12 +163,12 @@ export default function DocumentsPanel({ notebook, onNotebookChanged }) {
         <div>
           <h2>Documents</h2>
           <p>
-            {notebook.documentCount || 0} sur {notebook.documentLimit || 4} places utilisees.
-            Les fichiers sont extraits, decoupes puis indexes.
+            {notebook.documentCount || 0} of {notebook.documentLimit || 4} slots used.
+            Files are extracted, chunked, then indexed.
           </p>
         </div>
         <button type="button" className="button ghost small" onClick={() => load()}>
-          Rafraichir
+          Refresh
         </button>
       </header>
 
@@ -183,9 +183,9 @@ export default function DocumentsPanel({ notebook, onNotebookChanged }) {
 
       {quotaFull ? (
         <div className="inline-note warning">
-          <Badge tone="warning">Quota atteint</Badge>
-          Supprimez un document pour liberer une place. La limite de 4 est appliquee par le
-          serveur.
+          <Badge tone="warning">Quota reached</Badge>
+          Delete a document to free a slot. The limit of 4 is enforced by the
+          server.
         </div>
       ) : null}
 
@@ -219,9 +219,9 @@ export default function DocumentsPanel({ notebook, onNotebookChanged }) {
         </div>
         <div>
           <strong>
-            {uploading ? 'Import en cours…' : 'Glissez un PDF ou DOCX ici'}
+            {uploading ? 'Importing…' : 'Drop a PDF or DOCX here'}
           </strong>
-          <p>15 Mo maximum. Le type reel est verifie par le serveur.</p>
+          <p>15 MB maximum. The real type is verified by the server.</p>
         </div>
         <button
           type="button"
@@ -229,15 +229,15 @@ export default function DocumentsPanel({ notebook, onNotebookChanged }) {
           onClick={() => inputRef.current?.click()}
           disabled={quotaFull || uploading}
         >
-          Choisir un fichier
+          Choose a file
         </button>
       </div>
 
       {documents.length === 0 ? (
         <EmptyState
           icon="▥"
-          title="Aucun document"
-          description="Importez un cours pour lancer l’extraction, les embeddings et l’indexation Chroma."
+          title="No documents"
+          description="Import a course file to start extraction, embeddings and Chroma indexing."
         />
       ) : (
         <ul className="document-list">
@@ -255,13 +255,13 @@ export default function DocumentsPanel({ notebook, onNotebookChanged }) {
 
       <ConfirmDialog
         open={Boolean(pendingDelete)}
-        title="Supprimer ce document ?"
+        title="Delete this document?"
         description={
           pendingDelete
-            ? `« ${pendingDelete.filename} » sera supprime avec ses chunks, ses vecteurs et ses preuves dans le graphe.`
+            ? `“${pendingDelete.filename}” will be deleted with its chunks, vectors and graph evidence.`
             : ''
         }
-        confirmLabel="Supprimer"
+        confirmLabel="Delete"
         busy={deleting}
         onConfirm={handleDelete}
         onCancel={() => setPendingDelete(null)}

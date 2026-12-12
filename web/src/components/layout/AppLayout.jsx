@@ -52,8 +52,8 @@ export default function AppLayout() {
         <Outlet />
       </main>
       <footer className="app-footer">
-        <span>Reponses sourcees, citations verifiables, graphe de connaissances.</span>
-        <span>NotebookMind — etape 9</span>
+        <span>Sourced answers, verifiable citations, knowledge graph.</span>
+        <span>NotebookMind — step 12</span>
       </footer>
     </div>
   )

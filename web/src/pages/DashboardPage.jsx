@@ -88,7 +88,7 @@ export default function DashboardPage() {
         navigate(`/notebooks/${created.id}`)
       }
     } catch (caught) {
-      setFormError(isApiError(caught) ? caught : { message: 'Enregistrement impossible.' })
+      setFormError(isApiError(caught) ? caught : { message: 'Could not save.' })
     } finally {
       setSaving(false)
     }
@@ -113,27 +113,27 @@ export default function DashboardPage() {
   }
 
   if (loading && notebooks.length === 0) {
-    return <PageLoader label="Chargement de vos notebooks…" />
+    return <PageLoader label="Loading your notebooks…" />
   }
 
   return (
     <div className="page dashboard-page">
       <header className="page-header">
         <div>
-          <p className="eyebrow">Espace de travail</p>
-          <h1>Bonjour {user?.displayName?.split(' ')[0] || ''}</h1>
+          <p className="eyebrow">Workspace</p>
+          <h1>Hello {user?.displayName?.split(' ')[0] || ''}</h1>
           <p className="page-subtitle">
-            Vos cours, vos documents et vos conversations au meme endroit.
+            Your courses, documents and conversations in one place.
           </p>
         </div>
         <button type="button" className="button primary" onClick={openCreate}>
-          + Nouveau notebook
+          + New notebook
         </button>
       </header>
 
       {error ? (
         <ErrorBanner
-          title="Chargement impossible"
+          title="Could not load"
           message={error.message}
           traceId={error.traceId}
         >
@@ -143,34 +143,34 @@ export default function DashboardPage() {
         </ErrorBanner>
       ) : null}
 
-      <section className="summary-grid" aria-label="Resume">
+      <section className="summary-grid" aria-label="Summary">
         <div className="summary-card">
           <span className="summary-label">Notebooks</span>
           <strong>{notebooks.length}</strong>
-          <small>espaces de travail</small>
+          <small>workspaces</small>
         </div>
         <div className="summary-card">
-          <span className="summary-label">Documents importes</span>
+          <span className="summary-label">Imported documents</span>
           <strong>{summary.documents}</strong>
-          <small>PDF et DOCX</small>
+          <small>PDF and DOCX</small>
         </div>
         <div className="summary-card">
-          <span className="summary-label">Places restantes</span>
+          <span className="summary-label">Remaining slots</span>
           <strong>{summary.remaining}</strong>
-          <small>sur {summary.totalSlots} au total</small>
+          <small>of {summary.totalSlots} in total</small>
         </div>
         <div className="summary-card">
-          <span className="summary-label">Graphes prets</span>
+          <span className="summary-label">Graphs ready</span>
           <strong>{summary.graphsReady}</strong>
-          <small>exploration disponible</small>
+          <small>exploration available</small>
         </div>
       </section>
 
       {notebooks.length === 0 ? (
         <EmptyState
           icon="▤"
-          title="Aucun notebook pour l’instant"
-          description="Creez un notebook, importez jusqu’a quatre documents PDF ou DOCX, puis interrogez-les."
+          title="No notebooks yet"
+          description="Create a notebook, import up to four PDF or DOCX documents, then ask them questions."
           action={
             <button type="button" className="button primary" onClick={openCreate}>
               Creer mon premier notebook
@@ -202,13 +202,13 @@ export default function DashboardPage() {
 
       <ConfirmDialog
         open={Boolean(pendingDelete)}
-        title="Supprimer ce notebook ?"
+        title="Delete this notebook?"
         description={
           pendingDelete
-            ? `« ${pendingDelete.title} » et tout son contenu (documents, fichiers, conversations et graphe) seront definitivement supprimes.`
+            ? `“${pendingDelete.title}” and all its content (documents, files, conversations and graph) will be permanently deleted.`
             : ''
         }
-        confirmLabel="Supprimer"
+        confirmLabel="Delete"
         busy={deleting}
         onConfirm={handleDelete}
         onCancel={() => setPendingDelete(null)}

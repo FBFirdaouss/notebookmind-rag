@@ -19,6 +19,6 @@ public class UserService {
 
     public User requireById(String userId) {
         return userRepository.findById(userId)
-                .orElseThrow(() -> new NotFoundException(ErrorCode.USER_NOT_FOUND, "Compte introuvable."));
+                .orElseThrow(() -> new NotFoundException(ErrorCode.USER_NOT_FOUND, "Account not found."));
     }
 }

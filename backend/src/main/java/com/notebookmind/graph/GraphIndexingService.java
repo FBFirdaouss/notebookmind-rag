@@ -168,7 +168,7 @@ public class GraphIndexingService {
             log.info("Graphe du notebook {} pret : {} entite(s), {} relation(s), {} chunk(s).",
                     notebookId, resolved.nodes().size(), resolved.edges().size(), chunks.size());
         } catch (GraphExtractionException exception) {
-            log.warn("Extraction du graphe impossible pour le notebook {} : {}",
+            log.warn("Graph extraction failed for notebook {} : {}",
                     notebookId, exception.getMessage());
             markStatus(notebookId, GraphStatus.FAILED);
         } catch (Exception exception) {

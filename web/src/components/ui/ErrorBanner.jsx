@@ -1,5 +1,5 @@
 export default function ErrorBanner({
-  title = 'Une erreur est survenue',
+  title = 'Something went wrong',
   message,
   violations = [],
   traceId,

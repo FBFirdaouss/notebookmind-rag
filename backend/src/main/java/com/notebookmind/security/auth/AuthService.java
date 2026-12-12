@@ -65,7 +65,7 @@ public class AuthService {
     public AuthResponse register(RegisterRequest request) {
         String email = normalizeEmail(request.email());
         if (userRepository.existsByEmail(email)) {
-            throw new ConflictException(ErrorCode.EMAIL_ALREADY_USED, "Un compte existe deja avec cet email.");
+            throw new ConflictException(ErrorCode.EMAIL_ALREADY_USED, "An account already exists with this email.");
         }
 
         User user = new User(
@@ -77,7 +77,7 @@ public class AuthService {
         try {
             user = userRepository.save(user);
         } catch (DuplicateKeyException exception) {
-            throw new ConflictException(ErrorCode.EMAIL_ALREADY_USED, "Un compte existe deja avec cet email.");
+            throw new ConflictException(ErrorCode.EMAIL_ALREADY_USED, "An account already exists with this email.");
         }
         return issueTokens(user);
     }
@@ -106,7 +106,7 @@ public class AuthService {
             throw invalidRefreshToken();
         }
         if (!existing.getExpiresAt().isAfter(now)) {
-            throw new AppException(ErrorCode.TOKEN_EXPIRED, "Le refresh token a expire. Reconnectez-vous.");
+            throw new AppException(ErrorCode.TOKEN_EXPIRED, "The refresh token has expired. Please sign in again.");
         }
 
         RefreshToken revoked = refreshTokenStore.revokeIfActive(tokenHash, now)
@@ -159,10 +159,10 @@ public class AuthService {
     }
 
     private static AppException invalidCredentials() {
-        return new AppException(ErrorCode.INVALID_CREDENTIALS, "Email ou mot de passe incorrect.");
+        return new AppException(ErrorCode.INVALID_CREDENTIALS, "Incorrect email or password.");
     }
 
     private static AppException invalidRefreshToken() {
-        return new AppException(ErrorCode.TOKEN_INVALID, "Refresh token invalide ou deja utilise.");
+        return new AppException(ErrorCode.TOKEN_INVALID, "Invalid or already used refresh token.");
     }
 }

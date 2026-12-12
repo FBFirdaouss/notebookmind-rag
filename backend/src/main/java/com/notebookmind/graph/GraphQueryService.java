@@ -73,7 +73,7 @@ public class GraphQueryService {
         if (normalizedQuery.isEmpty()) {
             throw new AppException(
                     ErrorCode.VALIDATION_FAILED,
-                    "La recherche de graphe exige un terme non vide.");
+                    "Graph search requires a non-empty term.");
         }
         List<String> tokens = tokens(normalizedQuery);
         List<GraphNode> matches = nodeRepository.findByNotebookIdOrderByNameAsc(notebook.getId())
@@ -101,7 +101,7 @@ public class GraphQueryService {
         Notebook notebook = notebookService.requireOwned(ownerId, notebookId);
         GraphNode center = nodeRepository.findByIdAndNotebookId(entityId, notebookId)
                 .orElseThrow(() -> new NotFoundException(
-                        ErrorCode.GRAPH_ENTITY_NOT_FOUND, "Entite introuvable dans ce graphe."));
+                        ErrorCode.GRAPH_ENTITY_NOT_FOUND, "Entity not found in this graph."));
 
         int depth = Math.max(1, Math.min(requestedDepth, config.maxHopDepth()));
         Map<String, GraphNode> nodes = new LinkedHashMap<>();
@@ -169,7 +169,7 @@ public class GraphQueryService {
         if (!config.enabled()) {
             throw new AppException(
                     ErrorCode.VALIDATION_FAILED,
-                    "Le graphe de connaissances est desactive par la configuration.");
+                    "The knowledge graph is disabled by the configuration.");
         }
         dispatcher.submit(notebookId);
         return graph(notebookService.requireOwned(ownerId, notebookId));

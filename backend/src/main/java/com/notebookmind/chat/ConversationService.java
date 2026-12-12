@@ -101,7 +101,7 @@ public class ConversationService {
         requireOwned(ownerId, conversationId);
         return messageRepository.findByIdAndConversationIdAndOwnerId(messageId, conversationId, ownerId)
                 .orElseThrow(() -> new NotFoundException(
-                        ErrorCode.MESSAGE_NOT_FOUND, "Message introuvable."));
+                        ErrorCode.MESSAGE_NOT_FOUND, "Message not found."));
     }
 
     /**
@@ -209,7 +209,7 @@ public class ConversationService {
         ConversationMessage answer = messageRepository.findByReplyToMessageId(question.getId())
                 .orElseThrow(() -> new ConflictException(
                         ErrorCode.CONVERSATION_BUSY,
-                        "Cette question est en cours de traitement. Reessayez dans un instant."));
+                        "This question is being processed. Try again in a moment."));
         return new AskOutcome(conversation, question, answer, true);
     }
 
@@ -242,7 +242,7 @@ public class ConversationService {
 
     private static NotFoundException conversationNotFound() {
         return new NotFoundException(
-                ErrorCode.CONVERSATION_NOT_FOUND, "Conversation introuvable.");
+                ErrorCode.CONVERSATION_NOT_FOUND, "Conversation not found.");
     }
 
     /**

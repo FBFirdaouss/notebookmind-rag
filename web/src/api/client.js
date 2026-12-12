@@ -5,7 +5,7 @@ const API_BASE = (import.meta.env?.VITE_API_BASE_URL || '').replace(/\/$/, '')
 let refreshPromise = null
 
 /**
- * Erreur API normalisee a partir d'un ProblemDetail RFC 7807.
+ * Error API normalisee a partir d'un ProblemDetail RFC 7807.
  */
 export class ApiError extends Error {
   constructor(message, { status = 0, code = null, violations = [], traceId = null } = {}) {
@@ -32,7 +32,7 @@ async function toApiError(response) {
   const message =
     problem?.detail ||
     problem?.title ||
-    `Erreur HTTP ${response.status}.`
+    `HTTP error ${response.status}.`
   return new ApiError(message, {
     status: response.status,
     code: problem?.code ?? null,
@@ -44,7 +44,7 @@ async function toApiError(response) {
 async function refreshAccessToken() {
   const tokens = getTokens()
   if (!tokens?.refreshToken) {
-    throw new ApiError('Votre session a expire. Reconnectez-vous.', {
+    throw new ApiError('Your session has expired. Please sign in again.', {
       status: 401,
       code: 'UNAUTHORIZED',
     })
@@ -62,7 +62,7 @@ async function refreshAccessToken() {
         })
       } catch {
         throw new ApiError(
-          'Impossible de joindre le serveur pour renouveler la session.',
+          'Could not reach the server to renew the session.',
           { status: 0, code: 'NETWORK_ERROR' },
         )
       }
@@ -133,7 +133,7 @@ export async function request(path, options = {}) {
       throw error
     }
     throw new ApiError(
-      'Impossible de joindre le serveur. Verifiez que le backend est demarre.',
+      'Could not reach the server. Check that the backend is running.',
       { status: 0, code: 'NETWORK_ERROR' },
     )
   }
@@ -157,7 +157,7 @@ export async function request(path, options = {}) {
   try {
     return JSON.parse(text)
   } catch {
-    throw new ApiError('La reponse du serveur est illisible.', {
+    throw new ApiError('The server response could not be read.', {
       status: response.status,
       code: 'INVALID_RESPONSE',
     })

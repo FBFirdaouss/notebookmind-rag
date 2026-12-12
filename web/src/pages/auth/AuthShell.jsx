@@ -10,28 +10,28 @@ export default function AuthShell({ children }) {
           <span>NotebookMind</span>
         </Link>
         <div className="auth-pitch">
-          <p className="eyebrow">Assistant pedagogique</p>
-          <h1>Vos cours, interrogeables.</h1>
+          <p className="eyebrow">Teaching assistant</p>
+          <h1>Your courses, queryable.</h1>
           <p className="auth-lead">
-            Importez jusqu’a quatre documents, posez vos questions et obtenez des
-            reponses sourcees. Explorez le graphe des concepts, puis comparez les
-            modes RAG, GraphRAG et hybride.
+            Import up to four documents, ask your questions and get sourced
+            answers. Explore the graph of concepts, then compare the RAG,
+            GraphRAG and Hybrid modes.
           </p>
           <ul className="auth-features">
             <li>
-              <span aria-hidden="true">◆</span> Citations avec document, page et extrait
+              <span aria-hidden="true">◆</span> Citations with document, page and excerpt
             </li>
             <li>
-              <span aria-hidden="true">◇</span> Refus explicite si l’information est absente
+              <span aria-hidden="true">◇</span> Explicit refusal when information is missing
             </li>
             <li>
-              <span aria-hidden="true">◈</span> Trois modes de recuperation comparables
+              <span aria-hidden="true">◈</span> Three comparable retrieval modes
             </li>
           </ul>
         </div>
         <p className="auth-footnote">
-          Aucune reponse n’est inventee : chaque affirmation doit citer un passage
-          reellement indexe.
+          No answer is ever invented: every claim must cite a really indexed
+          passage.
         </p>
       </aside>
       <main className="auth-panel">

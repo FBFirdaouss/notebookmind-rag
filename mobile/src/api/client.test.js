@@ -30,10 +30,10 @@ describe('client API mobile', () => {
       async () =>
         jsonResponse(400, {
           title: 'Requete invalide',
-          detail: 'Le titre est obligatoire.',
+          detail: 'Title is required.',
           code: 'VALIDATION_FAILED',
           traceId: 'trace-42',
-          errors: [{ field: 'title', message: 'ne doit pas etre vide' }],
+          errors: [{ field: 'title', message: 'must not be empty' }],
         }),
       store,
     )
@@ -45,10 +45,10 @@ describe('client API mobile', () => {
       status: 400,
       code: 'VALIDATION_FAILED',
       traceId: 'trace-42',
-      message: 'Le titre est obligatoire.',
+      message: 'Title is required.',
     })
     expect(failure.violations).toEqual([
-      { field: 'title', message: 'ne doit pas etre vide' },
+      { field: 'title', message: 'must not be empty' },
     ])
   })
 
@@ -152,7 +152,7 @@ describe('client API mobile', () => {
       }
       return jsonResponse(401, {
         code: 'INVALID_REFRESH_TOKEN',
-        detail: 'Jeton de renouvellement invalide.',
+        detail: 'Invalid refresh token.',
       })
     }, store)
 

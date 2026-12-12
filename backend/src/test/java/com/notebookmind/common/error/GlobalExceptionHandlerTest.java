@@ -78,7 +78,7 @@ class GlobalExceptionHandlerTest {
                 .andExpect(status().isInternalServerError())
                 .andExpect(jsonPath("$.code").value("INTERNAL_ERROR"))
                 .andExpect(jsonPath("$.detail").value(
-                        "Une erreur interne est survenue. Contactez l'administrateur avec le traceId."));
+                        "An internal error occurred. Contact the administrator with the traceId."));
     }
 
     @RestController

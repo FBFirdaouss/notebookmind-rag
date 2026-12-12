@@ -40,7 +40,7 @@ export default function DashboardScreen({ user, onLogout, onOpenNotebook }) {
       const page = await notebooksApi.list({ page: 0, size: 50 })
       setNotebooks(page.content || [])
     } catch (caught) {
-      setError(isApiError(caught) ? caught : { message: 'Chargement impossible.' })
+      setError(isApiError(caught) ? caught : { message: 'Could not load.' })
     } finally {
       setLoading(false)
       setRefreshing(false)
@@ -77,7 +77,7 @@ export default function DashboardScreen({ user, onLogout, onOpenNotebook }) {
 
   const submitForm = async () => {
     if (!title.trim()) {
-      setFormError({ message: 'Le titre est obligatoire.' })
+      setFormError({ message: 'Title is required.' })
       return
     }
     setSaving(true)
@@ -100,7 +100,7 @@ export default function DashboardScreen({ user, onLogout, onOpenNotebook }) {
       }
     } catch (caught) {
       setFormError(
-        isApiError(caught) ? caught : { message: 'Enregistrement impossible.' },
+        isApiError(caught) ? caught : { message: 'Could not save.' },
       )
     } finally {
       setSaving(false)
@@ -109,12 +109,12 @@ export default function DashboardScreen({ user, onLogout, onOpenNotebook }) {
 
   const confirmDelete = (notebook) => {
     Alert.alert(
-      'Supprimer ce notebook ?',
+      'Delete this notebook?',
       `« ${notebook.title} » et tout son contenu seront definitivement supprimes.`,
       [
-        { text: 'Annuler', style: 'cancel' },
+        { text: 'Cancel', style: 'cancel' },
         {
-          text: 'Supprimer',
+          text: 'Delete',
           style: 'destructive',
           onPress: async () => {
             try {
@@ -122,7 +122,7 @@ export default function DashboardScreen({ user, onLogout, onOpenNotebook }) {
               setNotebooks((current) => current.filter((n) => n.id !== notebook.id))
             } catch (caught) {
               setError(
-                isApiError(caught) ? caught : { message: 'Suppression impossible.' },
+                isApiError(caught) ? caught : { message: 'Could not delete.' },
               )
             }
           },
@@ -132,7 +132,7 @@ export default function DashboardScreen({ user, onLogout, onOpenNotebook }) {
   }
 
   if (loading && notebooks.length === 0) {
-    return <LoadingView label="Chargement de vos notebooks…" />
+    return <LoadingView label="Loading your notebooks…" />
   }
 
   return (
@@ -157,16 +157,16 @@ export default function DashboardScreen({ user, onLogout, onOpenNotebook }) {
               <View style={styles.headerText}>
                 <Text style={styles.eyebrow}>Espace de travail</Text>
                 <Text style={styles.title}>
-                  Bonjour {user?.displayName?.split(' ')[0] || ''}
+                  Hello {user?.displayName?.split(' ')[0] || ''}
                 </Text>
                 <Text style={styles.subtitle}>
                   {user?.email} · vos cours et vos conversations.
                 </Text>
               </View>
-              <GhostButton title="Deconnexion" onPress={onLogout} />
+              <GhostButton title="Sign out" onPress={onLogout} />
             </View>
 
-            <ErrorBanner title="Chargement impossible" error={error} />
+            <ErrorBanner title="Could not load" error={error} />
 
             <View style={styles.summaryRow}>
               <View style={styles.summaryCard}>
@@ -178,21 +178,21 @@ export default function DashboardScreen({ user, onLogout, onOpenNotebook }) {
                 <Text style={styles.summaryValue}>{summary.documents}</Text>
               </View>
               <View style={styles.summaryCard}>
-                <Text style={styles.summaryLabel}>Places restantes</Text>
+                <Text style={styles.summaryLabel}>Remaining slots</Text>
                 <Text style={styles.summaryValue}>{summary.remaining}</Text>
-                <Text style={styles.summaryHint}>sur {summary.totalSlots}</Text>
+                <Text style={styles.summaryHint}>of {summary.totalSlots}</Text>
               </View>
               <View style={styles.summaryCard}>
-                <Text style={styles.summaryLabel}>Graphes prets</Text>
+                <Text style={styles.summaryLabel}>Graphs ready</Text>
                 <Text style={styles.summaryValue}>{summary.graphsReady}</Text>
               </View>
             </View>
 
             {showForm ? (
               <View style={styles.formCard}>
-                <ErrorBanner title="Enregistrement impossible" error={formError} />
+                <ErrorBanner title="Could not save" error={formError} />
                 <Field
-                  label="Titre"
+                  label="Title"
                   value={title}
                   onChangeText={setTitle}
                   placeholder="Reseaux et protocoles"
@@ -200,7 +200,7 @@ export default function DashboardScreen({ user, onLogout, onOpenNotebook }) {
                   editable={!saving}
                 />
                 <Field
-                  label="Description (optionnelle)"
+                  label="Description (optional)"
                   value={description}
                   onChangeText={setDescription}
                   placeholder="Chapitre TCP/IP, exercices…"
@@ -214,17 +214,17 @@ export default function DashboardScreen({ user, onLogout, onOpenNotebook }) {
                     saving
                       ? 'Enregistrement…'
                       : editingId
-                        ? 'Enregistrer'
-                        : 'Creer le notebook'
+                        ? 'Save'
+                        : 'Create notebook'
                   }
                   onPress={submitForm}
                   loading={saving}
                 />
-                <GhostButton title="Annuler" onPress={resetForm} disabled={saving} />
+                <GhostButton title="Cancel" onPress={resetForm} disabled={saving} />
               </View>
             ) : (
               <PrimaryButton
-                title="+ Nouveau notebook"
+                title="+ New notebook"
                 onPress={() => {
                   resetForm()
                   setShowForm(true)
@@ -235,11 +235,11 @@ export default function DashboardScreen({ user, onLogout, onOpenNotebook }) {
             {notebooks.length === 0 ? (
               <EmptyState
                 icon="▤"
-                title="Aucun notebook pour l’instant"
-                description="Creez un notebook, importez jusqu’a quatre documents PDF ou DOCX, puis interrogez-les."
+                title="No notebooks yet"
+                description="Create a notebook, import up to four PDF or DOCX documents, then ask them questions."
               />
             ) : (
-              <Text style={styles.sectionTitle}>Mes notebooks</Text>
+              <Text style={styles.sectionTitle}>My notebooks</Text>
             )}
           </View>
         }
@@ -255,13 +255,13 @@ export default function DashboardScreen({ user, onLogout, onOpenNotebook }) {
             >
               <View style={styles.cardTop}>
                 <Badge tone={statusTone(item.graphStatus)} label={graphStatusLabel(item.graphStatus)} />
-                <Text style={styles.cardTime}>Modifie {formatRelative(item.updatedAt)}</Text>
+                <Text style={styles.cardTime}>Updated {formatRelative(item.updatedAt)}</Text>
               </View>
               <Text style={styles.cardTitle}>{item.title}</Text>
               <Text style={styles.cardDescription} numberOfLines={2}>
                 {item.description
                   ? truncate(item.description, 140)
-                  : 'Aucune description pour ce notebook.'}
+                  : 'No description for this notebook.'}
               </Text>
               <View style={styles.quotaLabelRow}>
                 <Text style={styles.quotaLabel}>Documents</Text>
@@ -273,8 +273,8 @@ export default function DashboardScreen({ user, onLogout, onOpenNotebook }) {
                 <View style={[styles.quotaFill, { width: `${ratio * 100}%` }]} />
               </View>
               <View style={styles.cardActions}>
-                <GhostButton title="Modifier" onPress={() => startEdit(item)} />
-                <GhostButton title="Supprimer" danger onPress={() => confirmDelete(item)} />
+                <GhostButton title="Edit" onPress={() => startEdit(item)} />
+                <GhostButton title="Delete" danger onPress={() => confirmDelete(item)} />
               </View>
             </Pressable>
           )

@@ -101,7 +101,7 @@ public class DocumentService {
         notebookService.requireOwned(ownerId, notebookId);
         return documentRepository.findByIdAndNotebookIdAndOwnerId(documentId, notebookId, ownerId)
                 .orElseThrow(() -> new NotFoundException(
-                        ErrorCode.DOCUMENT_NOT_FOUND, "Document introuvable."));
+                        ErrorCode.DOCUMENT_NOT_FOUND, "Document not found."));
     }
 
     /**
@@ -178,7 +178,7 @@ public class DocumentService {
         if (claimed == null) {
             throw new ConflictException(
                     ErrorCode.DOCUMENT_BUSY,
-                    "Le document est en cours de traitement. Attendez la fin avant de relancer.");
+                    "The document is being processed. Wait for it to finish before reindexing it.");
         }
 
         dispatcher.submit(documentId);
@@ -193,11 +193,11 @@ public class DocumentService {
         Document document = documentRepository
                 .findByIdAndNotebookIdAndOwnerId(documentId, notebookId, ownerId)
                 .orElseThrow(() -> new NotFoundException(
-                        ErrorCode.DOCUMENT_NOT_FOUND, "Document introuvable."));
+                        ErrorCode.DOCUMENT_NOT_FOUND, "Document not found."));
         if (document.getStatus().isProcessing()) {
             throw new ConflictException(
                     ErrorCode.DOCUMENT_BUSY,
-                    "Le document est en cours de traitement. Attendez la fin avant de le supprimer.");
+                    "The document is being processed. Wait for it to finish before deleting it.");
         }
 
         try {
@@ -205,8 +205,8 @@ public class DocumentService {
         } catch (VectorStoreException exception) {
             throw new AppException(
                     ErrorCode.SERVICE_UNAVAILABLE,
-                    "L'index vectoriel est indisponible : le document n'a pas ete supprime. "
-                            + "Verifiez ChromaDB puis reessayez.");
+                    "The vector index is unavailable: the document was not deleted. "
+                            + "Check ChromaDB and try again.");
         }
 
         chunkRepository.deleteByNotebookIdAndDocumentId(notebookId, documentId);
@@ -252,6 +252,6 @@ public class DocumentService {
     private static ConflictException duplicateDocument() {
         return new ConflictException(
                 ErrorCode.DUPLICATE_DOCUMENT,
-                "Ce document a deja ete importe dans ce notebook.");
+                "This document has already been imported into this notebook.");
     }
 }

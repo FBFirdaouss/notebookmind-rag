@@ -30,7 +30,7 @@ import {
 const MODES = [
   { id: 'RAG', label: 'RAG' },
   { id: 'GRAPH_RAG', label: 'GraphRAG' },
-  { id: 'HYBRID', label: 'Hybride' },
+  { id: 'HYBRID', label: 'Hybrid' },
 ]
 
 function byCreatedAt(a, b) {
@@ -85,7 +85,7 @@ function MessageBubble({ message }) {
     return (
       <View style={[styles.bubble, styles.bubbleUser]}>
         <Text style={styles.metaUser}>
-          Vous · {formatDateTime(message.createdAt)}
+          You · {formatDateTime(message.createdAt)}
         </Text>
         <Text style={[styles.messageText, styles.messageTextUser]}>{message.content}</Text>
       </View>
@@ -100,7 +100,7 @@ function MessageBubble({ message }) {
         {message.processing ? (
           <Badge tone="progress" label={messageStatusLabel(message.status)} />
         ) : message.status === 'FAILED' ? (
-          <Badge tone="danger" label="Echec" />
+          <Badge tone="danger" label="Failed" />
         ) : refused ? (
           <Badge tone="warning" label="Information absente" />
         ) : (
@@ -120,7 +120,7 @@ function MessageBubble({ message }) {
         <View style={styles.failureBox}>
           <Text style={styles.failureCode}>{message.errorCode || 'CHAT_PROCESSING_FAILED'}</Text>
           <Text style={styles.failureText}>
-            {message.errorMessage || 'La reponse n’a pas pu etre generee.'}
+            {message.errorMessage || 'The answer could not be generated.'}
           </Text>
         </View>
       ) : null}
@@ -163,8 +163,8 @@ function MessageBubble({ message }) {
 
       {!message.processing && message.status === 'COMPLETED' ? (
         <Text style={styles.foot}>
-          {[message.model, message.promptTokens ? `${message.promptTokens} tok entree` : null,
-            message.completionTokens ? `${message.completionTokens} tok sortie` : null]
+          {[message.model, message.promptTokens ? `${message.promptTokens} input tokens` : null,
+            message.completionTokens ? `${message.completionTokens} output tokens` : null]
             .filter(Boolean)
             .join(' · ')}
         </Text>
@@ -231,7 +231,7 @@ export default function ChatTab({ notebook }) {
         if (failed) {
           setError({
             message:
-              'Le suivi de la reponse a ete interrompu. Rechargez la conversation pour reprendre.',
+              'Answer tracking was interrupted. Reload the conversation to resume.',
           })
         }
         try {
@@ -263,7 +263,7 @@ export default function ChatTab({ notebook }) {
         }
       } catch (caught) {
         if (loadTokenRef.current === token) {
-          setError(toError(caught, 'Chargement des messages impossible.'))
+          setError(toError(caught, 'Could not load messages.'))
         }
       } finally {
         if (loadTokenRef.current === token) {
@@ -289,7 +289,7 @@ export default function ChatTab({ notebook }) {
         }
       })
       .catch((caught) => {
-        if (active) setError(toError(caught, 'Chargement des conversations impossible.'))
+        if (active) setError(toError(caught, 'Could not load conversations.'))
       })
       .finally(() => {
         if (active) setLoadingConversations(false)
@@ -333,18 +333,18 @@ export default function ChatTab({ notebook }) {
     try {
       await createConversation()
     } catch (caught) {
-      setError(toError(caught, 'Creation de la conversation impossible.'))
+      setError(toError(caught, 'Could not create the conversation.'))
     }
   }
 
   const confirmDeleteConversation = (conversation) => {
     Alert.alert(
-      'Supprimer cette conversation ?',
-      `« ${truncate(conversation.title, 80)} » et tous ses messages seront supprimes.`,
+      'Delete this conversation?',
+      `“${truncate(conversation.title, 80)}” and all its messages will be deleted.`,
       [
-        { text: 'Annuler', style: 'cancel' },
+        { text: 'Cancel', style: 'cancel' },
         {
-          text: 'Supprimer',
+          text: 'Delete',
           style: 'destructive',
           onPress: async () => {
             try {
@@ -357,7 +357,7 @@ export default function ChatTab({ notebook }) {
                 setMessages([])
               }
             } catch (caught) {
-              setError(toError(caught, 'Suppression impossible.'))
+              setError(toError(caught, 'Could not delete.'))
             }
           },
         },
@@ -368,7 +368,7 @@ export default function ChatTab({ notebook }) {
   const handleAsk = async () => {
     const trimmed = question.trim()
     if (!trimmed) {
-      setError({ message: 'Ecrivez une question avant d’envoyer.' })
+      setError({ message: 'Write a question before sending.' })
       return
     }
     setAsking(true)
@@ -399,14 +399,14 @@ export default function ChatTab({ notebook }) {
         }
       }
     } catch (caught) {
-      setError(toError(caught, 'Envoi de la question impossible.'))
+      setError(toError(caught, 'Could not send the question.'))
     } finally {
       setAsking(false)
     }
   }
 
   if (loadingConversations) {
-    return <LoadingView label="Chargement des conversations…" />
+    return <LoadingView label="Loading conversations…" />
   }
 
   return (
@@ -418,7 +418,7 @@ export default function ChatTab({ notebook }) {
       <View style={styles.flex}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.convBar}>
           <Pressable style={styles.newConv} onPress={handleCreate} accessibilityRole="button">
-            <Text style={styles.newConvText}>+ Nouvelle</Text>
+            <Text style={styles.newConvText}>+ New</Text>
           </Pressable>
           {conversations.map((conversation) => (
             <View
@@ -439,7 +439,7 @@ export default function ChatTab({ notebook }) {
               <Pressable
                 onPress={() => confirmDeleteConversation(conversation)}
                 hitSlop={8}
-                accessibilityLabel={`Supprimer ${conversation.title}`}
+                accessibilityLabel={`Delete ${conversation.title}`}
               >
                 <Text style={styles.convDelete}>×</Text>
               </Pressable>
@@ -453,10 +453,10 @@ export default function ChatTab({ notebook }) {
           <View style={styles.emptyWrap}>
             <EmptyState
               icon="✦"
-              title="Aucune conversation"
-              description="Creez une conversation pour interroger vos documents. Chaque reponse cite le document, la page et l’extrait utilises."
+              title="No conversations"
+              description="Create a conversation to ask your documents questions. Every answer cites the document, page and excerpt used."
             >
-              <PrimaryButton title="Nouvelle conversation" onPress={handleCreate} style={styles.emptyButton} />
+              <PrimaryButton title="New conversation" onPress={handleCreate} style={styles.emptyButton} />
             </EmptyState>
           </View>
         ) : (
@@ -470,12 +470,12 @@ export default function ChatTab({ notebook }) {
               onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: false })}
               ListEmptyComponent={
                 loadingMessages ? (
-                  <LoadingView label="Chargement des messages…" />
+                  <LoadingView label="Loading messages…" />
                 ) : (
                   <EmptyState
                     icon="✎"
-                    title="Posez votre premiere question"
-                    description="Les reponses s’appuient exclusivement sur les passages indexes de ce notebook."
+                    title="Ask your first question"
+                    description="Answers rely exclusively on passages indexed in this notebook."
                   />
                 )
               }
@@ -501,7 +501,7 @@ export default function ChatTab({ notebook }) {
                   </Pressable>
                 ))}
                 {notebook.graphStatus !== 'INDEXED' ? (
-                  <Text style={styles.modeHint}>Graphe non indexe : GraphRAG signalera une erreur.</Text>
+                  <Text style={styles.modeHint}>Graph not indexed: GraphRAG will report an error.</Text>
                 ) : null}
               </View>
               <View style={styles.askRow}>
@@ -509,7 +509,7 @@ export default function ChatTab({ notebook }) {
                   style={styles.askInput}
                   value={question}
                   onChangeText={setQuestion}
-                  placeholder="Posez une question sur vos documents…"
+                  placeholder="Ask a question about your documents…"
                   placeholderTextColor={colors.muted}
                   multiline
                   maxLength={4000}

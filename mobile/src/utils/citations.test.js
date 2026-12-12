@@ -3,32 +3,32 @@ const { splitCitationMarkers, citationIndex } = require('./citations')
 describe('splitCitationMarkers', () => {
   it('decoupe un texte en segments texte et citations', () => {
     expect(
-      splitCitationMarkers('Le protocole TCP [S1] garantit [S2] l’ordre.'),
+      splitCitationMarkers('The TCP protocol [S1] guarantees [S2] order.'),
     ).toEqual([
-      { type: 'text', value: 'Le protocole TCP ' },
+      { type: 'text', value: 'The TCP protocol ' },
       { type: 'citation', value: '[S1]', index: 1 },
-      { type: 'text', value: ' garantit ' },
+      { type: 'text', value: ' guarantees ' },
       { type: 'citation', value: '[S2]', index: 2 },
-      { type: 'text', value: ' l’ordre.' },
+      { type: 'text', value: ' order.' },
     ])
   })
 
   it('accepte une citation en debut de texte', () => {
-    expect(splitCitationMarkers('[S3] Reponse sourcee.')).toEqual([
+    expect(splitCitationMarkers('[S3] Sourced answer.')).toEqual([
       { type: 'citation', value: '[S3]', index: 3 },
-      { type: 'text', value: ' Reponse sourcee.' },
+      { type: 'text', value: ' Sourced answer.' },
     ])
   })
 
   it('laisse le texte sans marqueur intact', () => {
-    expect(splitCitationMarkers('Aucune source ici.')).toEqual([
-      { type: 'text', value: 'Aucune source ici.' },
+    expect(splitCitationMarkers('No source here.')).toEqual([
+      { type: 'text', value: 'No source here.' },
     ])
   })
 
   it('ignore les marqueurs hors format', () => {
-    expect(splitCitationMarkers('Voir [s1] ou [S-2] ou (S1).')).toEqual([
-      { type: 'text', value: 'Voir [s1] ou [S-2] ou (S1).' },
+    expect(splitCitationMarkers('See [s1] or [S-2] or (S1).')).toEqual([
+      { type: 'text', value: 'See [s1] or [S-2] or (S1).' },
     ])
   })
 

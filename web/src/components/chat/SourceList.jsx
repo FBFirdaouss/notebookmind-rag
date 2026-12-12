@@ -11,7 +11,7 @@ export default function SourceList({ messageId, sources, activeMarker, onSelect 
     return null
   }
   return (
-    <section className="sources" aria-label="Sources de la reponse">
+    <section className="sources" aria-label="Answer sources">
       <h4>
         Sources <span>{sources.length}</span>
       </h4>

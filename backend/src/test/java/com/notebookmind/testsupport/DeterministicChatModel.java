@@ -78,7 +78,7 @@ public final class DeterministicChatModel implements ChatModel {
                 .filter(SystemMessage.class::isInstance)
                 .map(SystemMessage.class::cast)
                 .map(SystemMessage::text)
-                .anyMatch(text -> text.contains("Derniere chance"));
+                .anyMatch(text -> text.contains("Last chance"));
 
         String answer = switch (mode) {
             case GROUNDED -> "D'apres les documents fournis, la reponse est fondee [S1].";

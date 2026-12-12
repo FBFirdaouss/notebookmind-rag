@@ -1,7 +1,7 @@
 const MARKER_PATTERN = /\[S(\d+)\]/g
 
 /**
- * Decoupe un texte en segments texte / citation.
+ * Chunked un texte en segments texte / citation.
  *
  * Exemple : "TCP garantit l'ordre [S1]." donne un segment texte, une citation [S1],
  * puis un segment texte. Les marqueurs hors format restent du texte.

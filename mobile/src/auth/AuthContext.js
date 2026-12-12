@@ -88,7 +88,7 @@ function AuthProvider({ children }) {
         await services.authApi.logout(refreshToken)
       }
     } catch {
-      // Deconnexion locale prioritaire.
+      // Sign out locale prioritaire.
     }
     await services.tokenStore.clearTokens()
     setUser(null)
@@ -106,7 +106,7 @@ function AuthProvider({ children }) {
 function useAuth() {
   const context = useContext(AuthContext)
   if (!context) {
-    throw new Error('useAuth doit etre utilise dans AuthProvider.')
+    throw new Error('useAuth must be used within AuthProvider.')
   }
   return context
 }

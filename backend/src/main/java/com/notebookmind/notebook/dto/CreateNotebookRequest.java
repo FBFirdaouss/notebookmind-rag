@@ -8,12 +8,12 @@ import jakarta.validation.constraints.Size;
  * Creation d'un notebook.
  */
 public record CreateNotebookRequest(
-        @NotBlank(message = "Le titre est obligatoire.")
-        @Size(max = 120, message = "Le titre ne peut pas depasser 120 caracteres.")
-        @Pattern(regexp = ".*\\S.*", message = "Le titre ne peut pas etre compose uniquement d'espaces.")
+        @NotBlank(message = "Title is required.")
+        @Size(max = 120, message = "The title cannot exceed 120 characters.")
+        @Pattern(regexp = ".*\\S.*", message = "The title cannot consist only of spaces.")
         String title,
 
-        @Size(max = 2000, message = "La description ne peut pas depasser 2000 caracteres.")
+        @Size(max = 2000, message = "The description cannot exceed 2000 characters.")
         String description
 ) {
 }

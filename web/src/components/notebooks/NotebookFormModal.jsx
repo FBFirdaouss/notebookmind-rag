@@ -33,7 +33,7 @@ export default function NotebookFormModal({
   const handleSubmit = (event) => {
     event.preventDefault()
     if (!title.trim()) {
-      setLocalError('Le titre est obligatoire.')
+      setLocalError('Title is required.')
       return
     }
     setLocalError(null)
@@ -46,17 +46,17 @@ export default function NotebookFormModal({
   return (
     <Modal
       open={open}
-      title={mode === 'edit' ? 'Modifier le notebook' : 'Nouveau notebook'}
+      title={mode === 'edit' ? 'Edit notebook' : 'New notebook'}
       description={
         mode === 'edit'
-          ? 'Le titre et la description sont modifiables a tout moment.'
-          : 'Un notebook regroupe jusqu’a 4 documents et leurs conversations.'
+          ? 'Title and description can be changed at any time.'
+          : 'A notebook groups up to 4 documents and their conversations.'
       }
       onClose={busy ? undefined : onClose}
       footer={
         <>
           <button type="button" className="button ghost" onClick={onClose} disabled={busy}>
-            Annuler
+            Cancel
           </button>
           <button
             type="submit"
@@ -64,29 +64,29 @@ export default function NotebookFormModal({
             className="button primary"
             disabled={busy}
           >
-            {busy ? 'Enregistrement…' : mode === 'edit' ? 'Enregistrer' : 'Creer'}
+            {busy ? 'Saving…' : mode === 'edit' ? 'Save' : 'Create'}
           </button>
         </>
       }
     >
       {error ? (
         <ErrorBanner
-          title="Enregistrement impossible"
+          title="Could not save"
           message={error.message}
           violations={error.violations}
           traceId={error.traceId}
         />
       ) : null}
-      {localError ? <ErrorBanner title="Champ invalide" message={localError} /> : null}
+      {localError ? <ErrorBanner title="Invalid field" message={localError} /> : null}
 
       <form id="notebook-form" className="form" onSubmit={handleSubmit}>
         <label className={`field ${fieldErrors.title ? 'invalid' : ''}`}>
-          <span>Titre</span>
+          <span>Title</span>
           <input
             type="text"
             value={title}
             onChange={(event) => setTitle(event.target.value)}
-            placeholder="Reseaux et protocoles"
+            placeholder="Networks and protocols"
             maxLength={120}
             autoFocus
             required
@@ -96,11 +96,11 @@ export default function NotebookFormModal({
           ) : null}
         </label>
         <label className={`field ${fieldErrors.description ? 'invalid' : ''}`}>
-          <span>Description <em>optionnelle</em></span>
+          <span>Description <em>optional</em></span>
           <textarea
             value={description}
             onChange={(event) => setDescription(event.target.value)}
-            placeholder="Chapitre TCP/IP, exercices et notes de cours."
+            placeholder="TCP/IP chapter, exercises and course notes."
             rows={4}
             maxLength={2000}
           />

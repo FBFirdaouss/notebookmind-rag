@@ -12,9 +12,9 @@ const {
 
 describe('formatBytes', () => {
   it('formate les octets et les unites binaires', () => {
-    expect(formatBytes(512)).toBe('512 o')
-    expect(formatBytes(1536)).toBe('1.5 Ko')
-    expect(formatBytes(15 * 1024 * 1024)).toBe('15 Mo')
+    expect(formatBytes(512)).toBe('512 B')
+    expect(formatBytes(1536)).toBe('1.5 KB')
+    expect(formatBytes(15 * 1024 * 1024)).toBe('15 MB')
   })
 
   it('gere les valeurs absentes', () => {
@@ -48,14 +48,14 @@ describe('labels', () => {
   it('traduit les modes et statuts', () => {
     expect(modeLabel('RAG')).toBe('RAG')
     expect(modeLabel('GRAPH_RAG')).toBe('GraphRAG')
-    expect(modeLabel('HYBRID')).toBe('Hybride')
+    expect(modeLabel('HYBRID')).toBe('Hybrid')
     expect(modeLabel('INCONNU')).toBe('INCONNU')
     expect(modeLabel(null)).toBe('RAG')
 
-    expect(documentStatusLabel('READY')).toBe('Pret')
-    expect(documentStatusLabel('REINDEX_REQUIRED')).toBe('A reindexer')
-    expect(graphStatusLabel('NOT_INDEXED')).toBe('Graphe absent')
-    expect(messageStatusLabel('GENERATING')).toBe('Redaction')
+    expect(documentStatusLabel('READY')).toBe('Ready')
+    expect(documentStatusLabel('REINDEX_REQUIRED')).toBe('Needs reindexing')
+    expect(graphStatusLabel('NOT_INDEXED')).toBe('No graph')
+    expect(messageStatusLabel('GENERATING')).toBe('Writing')
   })
 
   it('associe une tonalite aux etats', () => {

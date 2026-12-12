@@ -20,7 +20,7 @@ export default function LoginPage() {
     event.preventDefault()
     setError(null)
     if (!form.email.trim() || !form.password) {
-      setError({ message: 'Renseignez votre email et votre mot de passe.' })
+      setError({ message: 'Enter your email and password.' })
       return
     }
     setBusy(true)
@@ -32,7 +32,7 @@ export default function LoginPage() {
       setError(
         isApiError(caught)
           ? caught
-          : { message: 'Connexion impossible. Reessayez.' },
+          : { message: 'Sign-in failed. Please try again.' },
       )
     } finally {
       setBusy(false)
@@ -42,14 +42,14 @@ export default function LoginPage() {
   return (
     <AuthShell>
       <header className="auth-card-header">
-        <p className="eyebrow">Bon retour</p>
-        <h2>Connexion</h2>
-        <p>Retrouvez vos notebooks et vos conversations.</p>
+        <p className="eyebrow">Welcome back</p>
+        <h2>Sign in</h2>
+        <p>Find your notebooks and conversations again.</p>
       </header>
 
       {error ? (
         <ErrorBanner
-          title="Connexion refusee"
+          title="Sign in refusee"
           message={error.message}
           violations={error.violations}
           traceId={error.traceId}
@@ -69,7 +69,7 @@ export default function LoginPage() {
           />
         </label>
         <label className="field">
-          <span>Mot de passe</span>
+          <span>Password</span>
           <input
             type="password"
             autoComplete="current-password"
@@ -80,12 +80,12 @@ export default function LoginPage() {
           />
         </label>
         <button type="submit" className="button primary block" disabled={busy}>
-          {busy ? 'Connexion…' : 'Se connecter'}
+          {busy ? 'Sign in…' : 'Sign in'}
         </button>
       </form>
 
       <p className="auth-switch">
-        Pas encore de compte ? <Link to="/register">Creer un compte</Link>
+        No account yet? <Link to="/register">Create an account</Link>
       </p>
     </AuthShell>
   )

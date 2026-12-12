@@ -2,23 +2,23 @@ const MODES = [
   {
     id: 'RAG',
     label: 'RAG',
-    hint: 'Recherche vectorielle dans les passages.',
+    hint: 'Vector search over passages.',
   },
   {
     id: 'GRAPH_RAG',
     label: 'GraphRAG',
-    hint: 'Uniquement les relations du graphe, sans repli vectoriel.',
+    hint: 'Only graph relations, with no vector fallback.',
   },
   {
     id: 'HYBRID',
     label: 'Hybride',
-    hint: 'Fusion RRF des passages vectoriels et du graphe.',
+    hint: 'RRF fusion of vector passages and the graph.',
   },
 ]
 
 export default function ModeSelector({ value, onChange, disabled = false, compact = false }) {
   return (
-    <div className={`mode-selector ${compact ? 'compact' : ''}`} role="radiogroup" aria-label="Mode de recuperation">
+    <div className={`mode-selector ${compact ? 'compact' : ''}`} role="radiogroup" aria-label="Retrieval mode">
       {MODES.map((mode) => (
         <button
           key={mode.id}

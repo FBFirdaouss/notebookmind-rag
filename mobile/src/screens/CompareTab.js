@@ -8,11 +8,11 @@ import { formatDuration, modeLabel, pageLabel } from '../utils/format'
 
 const STATUS_META = {
   OK: { label: 'Preuves trouvees', tone: 'success' },
-  EMPTY: { label: 'Aucune preuve', tone: 'warning' },
+  EMPTY: { label: 'No evidence', tone: 'warning' },
   VECTOR_UNAVAILABLE: { label: 'Vectoriel indisponible', tone: 'danger' },
-  GRAPH_DISABLED: { label: 'Graphe desactive', tone: 'neutral' },
-  GRAPH_NOT_INDEXED: { label: 'Graphe non indexe', tone: 'warning' },
-  ERROR: { label: 'Erreur', tone: 'danger' },
+  GRAPH_DISABLED: { label: 'Graph disabled', tone: 'neutral' },
+  GRAPH_NOT_INDEXED: { label: 'Graph not indexed', tone: 'warning' },
+  ERROR: { label: 'Error', tone: 'danger' },
 }
 const MODE_ORDER = ['RAG', 'GRAPH_RAG', 'HYBRID']
 const MODE_ACCENTS = { RAG: '#2f3b8f', GRAPH_RAG: '#7c3aed', HYBRID: '#0f766e' }
@@ -33,10 +33,10 @@ function ModeCard({ mode }) {
 
       <View style={styles.flagsRow}>
         <Text style={[styles.flag, mode.vectorUsed ? styles.flagOn : styles.flagOff]}>
-          Vectoriel {mode.vectorUsed ? 'utilise' : 'non utilise'}
+          Vector {mode.vectorUsed ? 'used' : 'not used'}
         </Text>
         <Text style={[styles.flag, mode.graphUsed ? styles.flagOn : styles.flagOff]}>
-          Graphe {mode.graphUsed ? 'utilise' : 'non utilise'}
+          Graph {mode.graphUsed ? 'used' : 'not used'}
         </Text>
       </View>
 
@@ -67,7 +67,7 @@ function ModeCard({ mode }) {
 
       {facts.length > 0 ? (
         <View>
-          <Text style={styles.sectionTitle}>Faits du graphe</Text>
+          <Text style={styles.sectionTitle}>Graph facts</Text>
           {facts.map((fact, index) => (
             <View key={`fact-${index}`} style={styles.passage}>
               <Text style={styles.factText}>{fact.text}</Text>
@@ -100,7 +100,7 @@ export default function CompareTab({ notebook }) {
   const submit = async () => {
     const trimmed = question.trim()
     if (!trimmed) {
-      setFieldError('Ecrivez une question avant de comparer.')
+      setFieldError('Write a question before comparing.')
       return
     }
     setFieldError(null)
@@ -110,7 +110,7 @@ export default function CompareTab({ notebook }) {
       const response = await retrievalApi.compare(notebook.id, trimmed)
       setResult(response)
     } catch (caught) {
-      setError(isApiError(caught) ? caught : { message: 'La comparaison des modes a echoue.' })
+      setError(isApiError(caught) ? caught : { message: 'The mode comparison failed.' })
     } finally {
       setLoading(false)
     }
@@ -124,19 +124,19 @@ export default function CompareTab({ notebook }) {
 
   return (
     <ScrollView style={styles.flex} contentContainerStyle={styles.content}>
-      <Text style={styles.heading}>Comparaison des modes</Text>
+      <Text style={styles.heading}>Mode comparison</Text>
       <Text style={styles.subheading}>
-        Comparez, pour une meme question, les preuves retrouvees par RAG, GraphRAG et Hybride.
-        Aucune reponse n’est generee.
+        Compare, for the same question, the evidence found by RAG, GraphRAG and Hybrid.
+        No answer is generated.
       </Text>
 
-      <ErrorBanner title="Comparaison impossible" error={error} />
+      <ErrorBanner title="Comparison failed" error={error} />
 
       <Field
         label="Question"
         value={question}
         onChangeText={setQuestion}
-        placeholder="Que garantit le protocole TCP ?"
+        placeholder="What does the TCP protocol guarantee?"
         multiline
         numberOfLines={2}
         maxLength={4000}
@@ -144,7 +144,7 @@ export default function CompareTab({ notebook }) {
         error={fieldError}
       />
       <PrimaryButton
-        title={loading ? 'Comparaison…' : 'Comparer les modes'}
+        title={loading ? 'Comparing…' : 'Compare modes'}
         onPress={submit}
         loading={loading}
       />
@@ -153,7 +153,7 @@ export default function CompareTab({ notebook }) {
         <View style={styles.loadingBox}>
           <ActivityIndicator size="large" color={colors.primary} />
           <Text style={styles.loadingText}>
-            Un seul embedding est calcule puis reutilise par RAG et Hybride.
+            A single embedding is computed, then reused by RAG and Hybrid.
           </Text>
         </View>
       ) : null}
@@ -168,7 +168,7 @@ export default function CompareTab({ notebook }) {
           ))}
           <Text style={styles.note}>
             Le score n’est comparable qu’a l’interieur d’un meme mode : similarite cosinus pour
-            RAG, score RRF pour Hybride, score neutre pour GraphRAG.
+            RAG, score RRF pour Hybrid, score neutre pour GraphRAG.
           </Text>
         </View>
       ) : null}
@@ -176,8 +176,8 @@ export default function CompareTab({ notebook }) {
       {!loading && !result && !error ? (
         <EmptyState
           icon="⇄"
-          title="Aucune comparaison"
-          description="Posez une question pour visualiser les passages et les faits retenus par chaque mode."
+          title="No comparison yet"
+          description="Ask a question to see the passages and facts selected by each mode."
         />
       ) : null}
     </ScrollView>

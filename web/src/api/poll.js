@@ -49,7 +49,7 @@ export async function pollMessage({
     }
     if (Date.now() - startedAt > timeoutMs) {
       throw new Error(
-        'Le traitement prend trop de temps. Reessayez dans quelques instants.',
+        'Processing is taking too long. Please try again in a moment.',
       )
     }
     await delay(intervalMs, signal)

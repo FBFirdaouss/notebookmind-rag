@@ -7,7 +7,7 @@ export default function NotFoundPage() {
       <EmptyState
         icon="404"
         title="Page introuvable"
-        description="Le lien est incorrect ou la page a ete deplacee."
+        description="The link is incorrect or the page has moved."
         action={
           <Link className="button primary" to="/">
             Revenir a mes notebooks

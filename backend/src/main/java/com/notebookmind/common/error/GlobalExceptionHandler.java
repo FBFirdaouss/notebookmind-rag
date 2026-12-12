@@ -82,7 +82,7 @@ public class GlobalExceptionHandler {
                                                               HttpServletRequest request) {
         ProblemDetail problem = buildProblem(
                 ErrorCode.MALFORMED_REQUEST,
-                "Le corps de la requete est absent ou contient un JSON invalide.",
+                "The request body is missing or contains invalid JSON.",
                 request,
                 List.of());
         return ResponseEntity.badRequest().body(problem);
@@ -93,9 +93,9 @@ public class GlobalExceptionHandler {
                                                                 HttpServletRequest request) {
         ProblemDetail problem = buildProblem(
                 ErrorCode.VALIDATION_FAILED,
-                "Parametre obligatoire manquant : " + exception.getParameterName() + ".",
+                "Missing required parameter: " + exception.getParameterName() + ".",
                 request,
-                List.of(new FieldViolation(exception.getParameterName(), "obligatoire")));
+                List.of(new FieldViolation(exception.getParameterName(), "required")));
         return ResponseEntity.badRequest().body(problem);
     }
 
@@ -104,9 +104,9 @@ public class GlobalExceptionHandler {
                                                             HttpServletRequest request) {
         ProblemDetail problem = buildProblem(
                 ErrorCode.VALIDATION_FAILED,
-                "Valeur invalide pour le parametre " + exception.getName() + ".",
+                "Invalid value for parameter " + exception.getName() + ".",
                 request,
-                List.of(new FieldViolation(exception.getName(), "valeur invalide")));
+                List.of(new FieldViolation(exception.getName(), "invalid value")));
         return ResponseEntity.badRequest().body(problem);
     }
 
@@ -115,7 +115,7 @@ public class GlobalExceptionHandler {
                                                              HttpServletRequest request) {
         ProblemDetail problem = buildProblem(
                 ErrorCode.FILE_TOO_LARGE,
-                "Le fichier depasse la taille maximale autorisee.",
+                "The file exceeds the maximum allowed size.",
                 request,
                 List.of());
         return ResponseEntity.status(ErrorCode.FILE_TOO_LARGE.status()).body(problem);
@@ -126,7 +126,7 @@ public class GlobalExceptionHandler {
                                                                   HttpServletRequest request) {
         ProblemDetail problem = buildProblem(
                 ErrorCode.METHOD_NOT_ALLOWED,
-                "La methode HTTP " + exception.getMethod() + " n'est pas supportee pour cette ressource.",
+                "The HTTP method " + exception.getMethod() + " is not supported for this resource.",
                 request,
                 List.of());
         return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED).body(problem);
@@ -135,21 +135,21 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ProblemDetail> handleAccessDenied(AccessDeniedException exception,
                                                             HttpServletRequest request) {
-        ProblemDetail problem = buildProblem(ErrorCode.FORBIDDEN, "Acces refuse.", request, List.of());
+        ProblemDetail problem = buildProblem(ErrorCode.FORBIDDEN, "Access denied.", request, List.of());
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(problem);
     }
 
     @ExceptionHandler(AuthenticationException.class)
     public ResponseEntity<ProblemDetail> handleAuthentication(AuthenticationException exception,
                                                               HttpServletRequest request) {
-        ProblemDetail problem = buildProblem(ErrorCode.UNAUTHORIZED, "Authentification requise.", request, List.of());
+        ProblemDetail problem = buildProblem(ErrorCode.UNAUTHORIZED, "Authentication required.", request, List.of());
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(problem);
     }
 
     @ExceptionHandler(NoResourceFoundException.class)
     public ResponseEntity<ProblemDetail> handleNoResource(NoResourceFoundException exception,
                                                           HttpServletRequest request) {
-        ProblemDetail problem = buildProblem(ErrorCode.NOT_FOUND, "Ressource introuvable.", request, List.of());
+        ProblemDetail problem = buildProblem(ErrorCode.NOT_FOUND, "Resource not found.", request, List.of());
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(problem);
     }
 
@@ -158,7 +158,7 @@ public class GlobalExceptionHandler {
         log.error("Exception non geree [traceId={}] sur {}", currentTraceId(), request.getRequestURI(), exception);
         ProblemDetail problem = buildProblem(
                 ErrorCode.INTERNAL_ERROR,
-                "Une erreur interne est survenue. Contactez l'administrateur avec le traceId.",
+                "An internal error occurred. Contact the administrator with the traceId.",
                 request,
                 List.of());
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(problem);
@@ -167,7 +167,7 @@ public class GlobalExceptionHandler {
     private ResponseEntity<ProblemDetail> badRequest(ErrorCode code,
                                                      HttpServletRequest request,
                                                      List<FieldViolation> violations) {
-        ProblemDetail problem = buildProblem(code, "Un ou plusieurs champs sont invalides.", request, violations);
+        ProblemDetail problem = buildProblem(code, "One or more fields are invalid.", request, violations);
         return ResponseEntity.badRequest().body(problem);
     }
 

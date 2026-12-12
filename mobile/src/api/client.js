@@ -38,7 +38,7 @@ function createClient({ baseUrl = '', fetchFn, tokenStore } = {}) {
       problem = null
     }
     const message =
-      (problem && (problem.detail || problem.title)) || `Erreur HTTP ${response.status}.`
+      (problem && (problem.detail || problem.title)) || `HTTP error ${response.status}.`
     return new ApiError(message, {
       status: response.status,
       code: problem?.code ?? null,
@@ -50,7 +50,7 @@ function createClient({ baseUrl = '', fetchFn, tokenStore } = {}) {
   async function refreshAccessToken() {
     const tokens = tokenStore.getTokens()
     if (!tokens?.refreshToken) {
-      throw new ApiError('Votre session a expire. Reconnectez-vous.', {
+      throw new ApiError('Your session has expired. Please sign in again.', {
         status: 401,
         code: 'UNAUTHORIZED',
       })
@@ -66,7 +66,7 @@ function createClient({ baseUrl = '', fetchFn, tokenStore } = {}) {
           })
         } catch {
           throw new ApiError(
-            'Impossible de joindre le serveur pour renouveler la session.',
+            'Could not reach the server to renew the session.',
             { status: 0, code: 'NETWORK_ERROR' },
           )
         }
@@ -129,7 +129,7 @@ function createClient({ baseUrl = '', fetchFn, tokenStore } = {}) {
         throw error
       }
       throw new ApiError(
-        'Impossible de joindre le serveur. Verifiez que le backend est demarre.',
+        'Could not reach the server. Check that the backend is running.',
         { status: 0, code: 'NETWORK_ERROR' },
       )
     }
@@ -153,7 +153,7 @@ function createClient({ baseUrl = '', fetchFn, tokenStore } = {}) {
     try {
       return JSON.parse(text)
     } catch {
-      throw new ApiError('La reponse du serveur est illisible.', {
+      throw new ApiError('The server response could not be read.', {
         status: response.status,
         code: 'INVALID_RESPONSE',
       })

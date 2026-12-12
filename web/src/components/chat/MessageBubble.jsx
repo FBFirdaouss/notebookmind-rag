@@ -26,7 +26,7 @@ export default function MessageBubble({ message }) {
     return (
       <article className="message message-user">
         <div className="message-meta">
-          <span>Vous</span>
+          <span>You</span>
           <time dateTime={message.createdAt}>{formatDateTime(message.createdAt)}</time>
         </div>
         <p className="message-text">{message.content}</p>
@@ -45,11 +45,11 @@ export default function MessageBubble({ message }) {
             {messageStatusLabel(message.status)}
           </Badge>
         ) : message.status === 'FAILED' ? (
-          <Badge tone="danger">Echec du traitement</Badge>
+          <Badge tone="danger">Processing failed</Badge>
         ) : refused ? (
-          <Badge tone="warning">Information absente</Badge>
+          <Badge tone="warning">Information missing</Badge>
         ) : (
-          <Badge tone={statusTone('COMPLETED')}>Sourcee</Badge>
+          <Badge tone={statusTone('COMPLETED')}>Sourced</Badge>
         )}
         <time dateTime={message.createdAt}>{formatDateTime(message.createdAt)}</time>
       </div>
@@ -64,7 +64,7 @@ export default function MessageBubble({ message }) {
       {!processing && message.status === 'FAILED' ? (
         <div className="message-failure">
           <strong>{message.errorCode || 'CHAT_PROCESSING_FAILED'}</strong>
-          <p>{message.errorMessage || 'La reponse n’a pas pu etre generee.'}</p>
+          <p>{message.errorMessage || 'The answer could not be generated.'}</p>
         </div>
       ) : null}
 
@@ -86,9 +86,9 @@ export default function MessageBubble({ message }) {
       {!processing && message.status === 'COMPLETED' ? (
         <div className="message-foot">
           {message.model ? <span>{message.model}</span> : null}
-          {message.promptTokens ? <span>{message.promptTokens} tokens en entree</span> : null}
+          {message.promptTokens ? <span>{message.promptTokens} input tokens</span> : null}
           {message.completionTokens ? (
-            <span>{message.completionTokens} tokens en sortie</span>
+            <span>{message.completionTokens} output tokens</span>
           ) : null}
         </div>
       ) : null}

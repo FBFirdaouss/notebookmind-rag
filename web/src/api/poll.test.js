@@ -25,7 +25,7 @@ describe('pollMessage', () => {
   })
 
   it('propage une erreur de rechauffement', async () => {
-    const fetchMessage = vi.fn().mockRejectedValue(new Error('serveur indisponible'))
+    const fetchMessage = vi.fn().mockRejectedValue(new Error('server unavailable'))
 
     await expect(
       pollMessage({
@@ -34,7 +34,7 @@ describe('pollMessage', () => {
         fetchMessage,
         intervalMs: 1,
       }),
-    ).rejects.toThrow('serveur indisponible')
+    ).rejects.toThrow('server unavailable')
   })
 
   it('s’arrete quand le signal est annule', async () => {

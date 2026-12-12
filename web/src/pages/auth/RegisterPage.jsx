@@ -10,18 +10,18 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 function validate(form) {
   const errors = {}
   if (form.displayName.trim().length < 2 || form.displayName.trim().length > 80) {
-    errors.displayName = 'Le nom doit contenir entre 2 et 80 caracteres.'
+    errors.displayName = 'The name must be between 2 and 80 characters.'
   }
   if (!EMAIL_PATTERN.test(form.email.trim())) {
-    errors.email = 'Format d’email invalide.'
+    errors.email = 'Invalid email format.'
   }
   if (form.password.length < 10 || form.password.length > 128) {
-    errors.password = 'Le mot de passe doit contenir entre 10 et 128 caracteres.'
+    errors.password = 'The password must be between 10 and 128 characters.'
   } else if (!/[A-Za-z]/.test(form.password) || !/\d/.test(form.password)) {
-    errors.password = 'Le mot de passe doit contenir au moins une lettre et un chiffre.'
+    errors.password = 'The password must contain at least one letter and one digit.'
   }
   if (form.confirmPassword !== form.password) {
-    errors.confirmPassword = 'Les mots de passe ne correspondent pas.'
+    errors.confirmPassword = 'Passwords do not match.'
   }
   return errors
 }
@@ -69,7 +69,7 @@ export default function RegisterPage() {
         setFieldErrors(violations)
         setError(caught)
       } else {
-        setError({ message: 'Inscription impossible. Reessayez.' })
+        setError({ message: 'Registration failed. Please try again.' })
       }
     } finally {
       setBusy(false)
@@ -79,14 +79,14 @@ export default function RegisterPage() {
   return (
     <AuthShell>
       <header className="auth-card-header">
-        <p className="eyebrow">Premiere visite</p>
-        <h2>Creer un compte</h2>
-        <p>Vos notebooks restent prives et isoles par compte.</p>
+        <p className="eyebrow">First visit</p>
+        <h2>Create an account</h2>
+        <p>Your notebooks stay private and isolated per account.</p>
       </header>
 
       {error ? (
         <ErrorBanner
-          title="Inscription impossible"
+          title="Registration failed"
           message={error.message}
           violations={error.violations}
           traceId={error.traceId}
@@ -95,7 +95,7 @@ export default function RegisterPage() {
 
       <form className="form" onSubmit={handleSubmit} noValidate>
         <label className={`field ${fieldErrors.displayName ? 'invalid' : ''}`}>
-          <span>Nom affiche</span>
+          <span>Display name</span>
           <input
             type="text"
             autoComplete="name"
@@ -123,21 +123,21 @@ export default function RegisterPage() {
           ) : null}
         </label>
         <label className={`field ${fieldErrors.password ? 'invalid' : ''}`}>
-          <span>Mot de passe</span>
+          <span>Password</span>
           <input
             type="password"
             autoComplete="new-password"
             value={form.password}
             onChange={update('password')}
-            placeholder="10 caracteres minimum"
+            placeholder="10 characters minimum"
             required
           />
           <small className={fieldErrors.password ? 'field-error' : 'field-hint'}>
-            {fieldErrors.password || 'Au moins une lettre et un chiffre.'}
+            {fieldErrors.password || 'At least one letter and one digit.'}
           </small>
         </label>
         <label className={`field ${fieldErrors.confirmPassword ? 'invalid' : ''}`}>
-          <span>Confirmer le mot de passe</span>
+          <span>Confirm password</span>
           <input
             type="password"
             autoComplete="new-password"
@@ -151,12 +151,12 @@ export default function RegisterPage() {
           ) : null}
         </label>
         <button type="submit" className="button primary block" disabled={busy}>
-          {busy ? 'Creation…' : 'Creer mon compte'}
+          {busy ? 'Creating…' : 'Create my account'}
         </button>
       </form>
 
       <p className="auth-switch">
-        Deja inscrit ? <Link to="/login">Se connecter</Link>
+        Already registered? <Link to="/login">Sign in</Link>
       </p>
     </AuthShell>
   )

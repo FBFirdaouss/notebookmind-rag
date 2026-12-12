@@ -16,7 +16,7 @@ export default function CitationText({
             type="button"
             className={`citation-marker ${activeMarker === segment.value ? 'active' : ''}`}
             onClick={() => onCitationClick?.(segment.index, segment.value)}
-            aria-label={`Voir la source ${segment.value}`}
+            aria-label={`See source ${segment.value}`}
           >
             {segment.value}
           </button>

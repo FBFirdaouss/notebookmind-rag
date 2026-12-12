@@ -8,12 +8,12 @@ import Spinner from '../ui/Spinner.jsx'
 import { formatDuration, modeLabel, pageLabel } from '../../utils/format.js'
 
 const STATUS_META = {
-  OK: { label: 'Preuves trouvees', tone: 'success' },
-  EMPTY: { label: 'Aucune preuve', tone: 'warning' },
-  VECTOR_UNAVAILABLE: { label: 'Vectoriel indisponible', tone: 'danger' },
-  GRAPH_DISABLED: { label: 'Graphe desactive', tone: 'neutral' },
-  GRAPH_NOT_INDEXED: { label: 'Graphe non indexe', tone: 'warning' },
-  ERROR: { label: 'Erreur', tone: 'danger' },
+  OK: { label: 'Evidence found', tone: 'success' },
+  EMPTY: { label: 'No evidence', tone: 'warning' },
+  VECTOR_UNAVAILABLE: { label: 'Vector unavailable', tone: 'danger' },
+  GRAPH_DISABLED: { label: 'Graph disabled', tone: 'neutral' },
+  GRAPH_NOT_INDEXED: { label: 'Graph not indexed', tone: 'warning' },
+  ERROR: { label: 'Error', tone: 'danger' },
 }
 
 const MODE_ORDER = ['RAG', 'GRAPH_RAG', 'HYBRID']
@@ -39,10 +39,10 @@ function ModeCard({ mode }) {
 
       <div className="compare-flags">
         <span className={mode.vectorUsed ? 'flag on' : 'flag off'}>
-          Vectoriel {mode.vectorUsed ? 'utilise' : 'non utilise'}
+          Vector {mode.vectorUsed ? 'used' : 'not used'}
         </span>
         <span className={mode.graphUsed ? 'flag on' : 'flag off'}>
-          Graphe {mode.graphUsed ? 'utilise' : 'non utilise'}
+          Graph {mode.graphUsed ? 'used' : 'not used'}
         </span>
       </div>
 
@@ -51,7 +51,7 @@ function ModeCard({ mode }) {
           <strong>{mode.chunkCount ?? chunks.length}</strong> passages
         </span>
         <span>
-          <strong>{mode.factCount ?? facts.length}</strong> faits
+          <strong>{mode.factCount ?? facts.length}</strong> facts
         </span>
       </div>
 
@@ -81,7 +81,7 @@ function ModeCard({ mode }) {
 
       {facts.length > 0 ? (
         <section className="compare-section">
-          <h4>Faits du graphe</h4>
+          <h4>Graph facts</h4>
           <ul className="compare-facts">
             {facts.map((fact, index) => (
               <li key={`fact-${index}`}>
@@ -117,7 +117,7 @@ export default function ComparePanel({ notebook }) {
     event.preventDefault()
     const trimmed = question.trim()
     if (!trimmed) {
-      setFieldError('Ecrivez une question avant de comparer.')
+      setFieldError('Write a question before comparing.')
       return
     }
     setFieldError(null)
@@ -130,7 +130,7 @@ export default function ComparePanel({ notebook }) {
       setError(
         isApiError(caught)
           ? caught
-          : { message: 'La comparaison des modes a echoue.' },
+          : { message: 'The mode comparison failed.' },
       )
     } finally {
       setLoading(false)
@@ -147,17 +147,17 @@ export default function ComparePanel({ notebook }) {
     <div className="panel compare-panel">
       <header className="panel-header">
         <div>
-          <h2>Comparaison des modes</h2>
+          <h2>Mode comparison</h2>
           <p>
-            Comparez, pour une meme question, les preuves retrouvees par RAG, GraphRAG et
-            Hybride. La comparaison porte sur le retrieval : aucune reponse n’est generee.
+            Compare, for the same question, the evidence found by RAG, GraphRAG and
+            Hybrid. The comparison covers retrieval only: no answer is generated.
           </p>
         </div>
       </header>
 
       {error ? (
         <ErrorBanner
-          title="Comparaison impossible"
+          title="Comparison failed"
           message={error.message}
           violations={error.violations}
           traceId={error.traceId}
@@ -170,7 +170,7 @@ export default function ComparePanel({ notebook }) {
           <textarea
             value={question}
             onChange={(event) => setQuestion(event.target.value)}
-            placeholder="Que garantit le protocole TCP ?"
+            placeholder="What does the TCP protocol guarantee?"
             rows={2}
             maxLength={4000}
             disabled={loading}
@@ -178,7 +178,7 @@ export default function ComparePanel({ notebook }) {
           {fieldError ? <small className="field-error">{fieldError}</small> : null}
         </label>
         <button type="submit" className="button primary" disabled={loading}>
-          {loading ? 'Comparaison…' : 'Comparer les modes'}
+          {loading ? 'Comparison…' : 'Compare modes'}
         </button>
       </form>
 
@@ -186,8 +186,8 @@ export default function ComparePanel({ notebook }) {
         <div className="compare-loading">
           <Spinner size="lg" />
           <p>
-            Un seul embedding est calcule puis reutilise par RAG et Hybride. Le graphe est
-            interroge s’il est indexe.
+            A single embedding is computed, then reused by RAG and Hybrid. The graph is
+            queried if it is indexed.
           </p>
         </div>
       ) : null}
@@ -216,8 +216,8 @@ export default function ComparePanel({ notebook }) {
       {!loading && !result && !error ? (
         <EmptyState
           icon="⇄"
-          title="Aucune comparaison"
-          description="Posez une question pour visualiser les passages et les faits retenus par chaque mode de recuperation."
+          title="No comparison yet"
+          description="Ask a question to see the passages and facts selected by each retrieval mode."
         />
       ) : null}
     </div>

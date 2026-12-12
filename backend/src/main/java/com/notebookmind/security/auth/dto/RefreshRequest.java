@@ -4,8 +4,8 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
 public record RefreshRequest(
-        @NotBlank(message = "Le refresh token est obligatoire.")
-        @Size(max = 512, message = "Le refresh token est invalide.")
+        @NotBlank(message = "Refresh token is required.")
+        @Size(max = 512, message = "The refresh token is invalid.")
         String refreshToken
 ) {
 }

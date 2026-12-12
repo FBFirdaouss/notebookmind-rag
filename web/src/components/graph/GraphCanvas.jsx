@@ -159,7 +159,7 @@ export default function GraphCanvas({ nodes, edges, selectedId, onSelect }) {
       <svg
         viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
         role="img"
-        aria-label="Graphe de connaissances du notebook"
+        aria-label="Notebook knowledge graph"
       >
         <defs>
           <marker
@@ -239,7 +239,7 @@ export default function GraphCanvas({ nodes, edges, selectedId, onSelect }) {
         </g>
       </svg>
 
-      <ul className="graph-legend" aria-label="Legende des types d'entites">
+      <ul className="graph-legend" aria-label="Entity type legend">
         {Object.entries(TYPE_COLORS).map(([type, color]) => (
           <li key={type}>
             <span style={{ background: color }} aria-hidden="true" />

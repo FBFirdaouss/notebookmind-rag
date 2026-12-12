@@ -68,7 +68,7 @@ export default function DocumentsTab({ notebook, onNotebookChanged }) {
         return result
       } catch (caught) {
         if (!silent) {
-          setError(isApiError(caught) ? caught : { message: 'Chargement impossible.' })
+          setError(isApiError(caught) ? caught : { message: 'Could not load.' })
         }
         return []
       } finally {
@@ -107,7 +107,7 @@ export default function DocumentsTab({ notebook, onNotebookChanged }) {
         multiple: false,
       })
     } catch {
-      setError({ message: 'Ouverture du selecteur de fichiers impossible.' })
+      setError({ message: 'Could not open the file picker.' })
       return
     }
     const asset = result?.canceled ? null : result?.assets?.[0]
@@ -117,15 +117,15 @@ export default function DocumentsTab({ notebook, onNotebookChanged }) {
     const fileName = asset.name || 'document.pdf'
     const extension = fileName.slice(fileName.lastIndexOf('.')).toLowerCase()
     if (!['.pdf', '.docx'].includes(extension)) {
-      setError({ message: 'Seuls les fichiers PDF et DOCX sont acceptes.' })
+      setError({ message: 'Only PDF and DOCX files are accepted.' })
       return
     }
     if (asset.size && asset.size > MAX_BYTES) {
-      setError({ message: 'Le fichier depasse la limite de 15 Mo.' })
+      setError({ message: 'The file exceeds the 15 MB limit.' })
       return
     }
     if (quotaFull) {
-      setError({ message: 'Ce notebook a atteint sa limite de 4 documents.' })
+      setError({ message: 'This notebook has reached its limit of 4 documents.' })
       return
     }
     const file = {
@@ -143,17 +143,17 @@ export default function DocumentsTab({ notebook, onNotebookChanged }) {
       await load({ silent: true })
       changedRef.current?.()
     } catch (caught) {
-      setError(isApiError(caught) ? caught : { message: 'Import impossible.' })
+      setError(isApiError(caught) ? caught : { message: 'Import failed.' })
     } finally {
       setUploading(false)
     }
   }
 
   const confirmReindex = (document) => {
-    Alert.alert('Reindexer ce document ?', document.filename, [
-      { text: 'Annuler', style: 'cancel' },
+    Alert.alert('Reindex this document?', document.filename, [
+      { text: 'Cancel', style: 'cancel' },
       {
-        text: 'Reindexer',
+        text: 'Reindex',
         onPress: async () => {
           try {
             const updated = await documentsApi.reindex(notebook.id, document.id)
@@ -163,7 +163,7 @@ export default function DocumentsTab({ notebook, onNotebookChanged }) {
             hadProcessing.current = true
             changedRef.current?.()
           } catch (caught) {
-            setError(isApiError(caught) ? caught : { message: 'Reindexation impossible.' })
+            setError(isApiError(caught) ? caught : { message: 'Could not reindex.' })
           }
         },
       },
@@ -172,12 +172,12 @@ export default function DocumentsTab({ notebook, onNotebookChanged }) {
 
   const confirmDelete = (document) => {
     Alert.alert(
-      'Supprimer ce document ?',
-      `« ${document.filename} » sera supprime avec ses chunks, ses vecteurs et ses preuves dans le graphe.`,
+      'Delete this document?',
+      `“${document.filename}” will be deleted with its chunks, vectors and graph evidence.`,
       [
-        { text: 'Annuler', style: 'cancel' },
+        { text: 'Cancel', style: 'cancel' },
         {
-          text: 'Supprimer',
+          text: 'Delete',
           style: 'destructive',
           onPress: async () => {
             try {
@@ -185,7 +185,7 @@ export default function DocumentsTab({ notebook, onNotebookChanged }) {
               setDocuments((current) => current.filter((item) => item.id !== document.id))
               changedRef.current?.()
             } catch (caught) {
-              setError(isApiError(caught) ? caught : { message: 'Suppression impossible.' })
+              setError(isApiError(caught) ? caught : { message: 'Could not delete.' })
             }
           },
         },
@@ -194,7 +194,7 @@ export default function DocumentsTab({ notebook, onNotebookChanged }) {
   }
 
   if (loading) {
-    return <LoadingView label="Chargement des documents…" />
+    return <LoadingView label="Loading documents…" />
   }
 
   return (
@@ -217,20 +217,20 @@ export default function DocumentsTab({ notebook, onNotebookChanged }) {
           <View>
             <Text style={styles.heading}>Documents</Text>
             <Text style={styles.subheading}>
-              {notebook.documentCount || 0} sur {notebook.documentLimit || 4} places utilisees.
-              Les fichiers sont extraits, decoupes puis indexes.
+              {notebook.documentCount || 0} of {notebook.documentLimit || 4} slots used.
+              Files are extracted, chunked, then indexed.
             </Text>
             <ErrorBanner title="Import documentaire" error={error} />
             {quotaFull ? (
               <View style={styles.note}>
-                <Badge tone="warning" label="Quota atteint" />
+                <Badge tone="warning" label="Quota reached" />
                 <Text style={styles.noteText}>
-                  Supprimez un document pour liberer une place.
+                  Delete a document to free a slot.
                 </Text>
               </View>
             ) : null}
             <PrimaryButton
-              title={uploading ? 'Import en cours…' : 'Importer un PDF ou DOCX'}
+              title={uploading ? 'Importing…' : 'Import a PDF or DOCX'}
               onPress={pickAndUpload}
               loading={uploading}
               disabled={quotaFull}
@@ -239,7 +239,7 @@ export default function DocumentsTab({ notebook, onNotebookChanged }) {
               <EmptyState
                 icon="▥"
                 title="Aucun document"
-                description="Importez un cours pour lancer l’extraction, les embeddings et l’indexation Chroma."
+                description="Import a course file to start extraction, embeddings and Chroma indexing."
               />
             ) : null}
           </View>
@@ -276,16 +276,16 @@ export default function DocumentsTab({ notebook, onNotebookChanged }) {
                 {item.status === 'FAILED' && (item.errorMessage || item.errorCode) ? (
                   <Text style={styles.docError}>
                     {item.errorCode || 'INGESTION_FAILED'} :{' '}
-                    {item.errorMessage || 'Le traitement a echoue.'}
+                    {item.errorMessage || 'Processing failed.'}
                   </Text>
                 ) : null}
               </View>
               <View style={styles.rowActions}>
                 {canReindex ? (
-                  <GhostButton title="Reindexer" onPress={() => confirmReindex(item)} />
+                  <GhostButton title="Reindex" onPress={() => confirmReindex(item)} />
                 ) : null}
                 <GhostButton
-                  title="Supprimer"
+                  title="Delete"
                   danger
                   disabled={isProcessing}
                   onPress={() => confirmDelete(item)}

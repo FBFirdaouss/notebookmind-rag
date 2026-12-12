@@ -34,7 +34,7 @@ export default function DocumentRow({ document, busy, onReindex, onDelete }) {
         <div className="document-title">
           <strong title={document.filename}>{document.filename}</strong>
           <Badge tone={statusTone(document.status)}>
-            {processing ? <Spinner size="xs" label="Traitement" /> : null}
+            {processing ? <Spinner size="xs" label="Processing" /> : null}
             {documentStatusLabel(document.status)}
           </Badge>
         </div>
@@ -47,7 +47,7 @@ export default function DocumentRow({ document, busy, onReindex, onDelete }) {
         {document.status === 'FAILED' && (document.errorMessage || document.errorCode) ? (
           <p className="document-error">
             <code>{document.errorCode || 'INGESTION_FAILED'}</code>{' '}
-            {document.errorMessage || 'Le traitement a echoue.'}
+            {document.errorMessage || 'Processing failed.'}
           </p>
         ) : null}
       </div>
@@ -68,9 +68,9 @@ export default function DocumentRow({ document, busy, onReindex, onDelete }) {
           className="button ghost small danger-text"
           onClick={() => onDelete(document)}
           disabled={!canDelete || busy}
-          title={!canDelete ? 'Attendez la fin du traitement.' : undefined}
+          title={!canDelete ? 'Wait for processing to finish.' : undefined}
         >
-          Supprimer
+          Delete
         </button>
       </div>
     </li>

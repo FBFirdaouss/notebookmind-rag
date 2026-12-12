@@ -38,7 +38,7 @@ function formatRelative(value) {
       return formatter.format(Math.round(seconds / secondsPerUnit), unit)
     }
   }
-  return 'a l’instant'
+  return 'just now'
 }
 
 function formatBytes(bytes) {
@@ -46,8 +46,8 @@ function formatBytes(bytes) {
     return '—'
   }
   const value = Number(bytes)
-  if (value < 1024) return `${value} o`
-  const units = ['Ko', 'Mo', 'Go']
+  if (value < 1024) return `${value} B`
+  const units = ['KB', 'MB', 'GB']
   let amount = value
   let unitIndex = -1
   do {
@@ -77,17 +77,17 @@ function truncate(text, maxLength = 160) {
 }
 
 const DOCUMENT_STATUS_LABELS = {
-  UPLOADED: 'Recu',
+  UPLOADED: 'Received',
   VALIDATING: 'Validation',
   EXTRACTING: 'Extraction',
-  CHUNKING: 'Decoupage',
+  CHUNKING: 'Chunking',
   CHUNKED: 'Decoupe',
   EMBEDDING: 'Embeddings',
   INDEXING_VECTORS: 'Indexation',
-  EXTRACTING_GRAPH: 'Graphe',
-  READY: 'Pret',
-  FAILED: 'Echec',
-  REINDEX_REQUIRED: 'A reindexer',
+  EXTRACTING_GRAPH: 'Graph',
+  READY: 'Ready',
+  FAILED: 'Failed',
+  REINDEX_REQUIRED: 'Needs reindexing',
 }
 
 function documentStatusLabel(status) {
@@ -124,10 +124,10 @@ function statusTone(status) {
 }
 
 const GRAPH_STATUS_LABELS = {
-  NOT_INDEXED: 'Graphe absent',
+  NOT_INDEXED: 'No graph',
   INDEXING: 'Indexation…',
-  INDEXED: 'Graphe pret',
-  FAILED: 'Graphe en echec',
+  INDEXED: 'Graph ready',
+  FAILED: 'Graph failed',
 }
 
 function graphStatusLabel(status) {
@@ -137,7 +137,7 @@ function graphStatusLabel(status) {
 const MODE_LABELS = {
   RAG: 'RAG',
   GRAPH_RAG: 'GraphRAG',
-  HYBRID: 'Hybride',
+  HYBRID: 'Hybrid',
 }
 
 function modeLabel(mode) {
@@ -145,11 +145,11 @@ function modeLabel(mode) {
 }
 
 const MESSAGE_STATUS_LABELS = {
-  PENDING: 'En attente',
-  RETRIEVING: 'Recherche des sources',
-  GENERATING: 'Redaction',
-  COMPLETED: 'Termine',
-  FAILED: 'Echec',
+  PENDING: 'Waiting',
+  RETRIEVING: 'Finding sources',
+  GENERATING: 'Writing',
+  COMPLETED: 'Done',
+  FAILED: 'Failed',
 }
 
 function messageStatusLabel(status) {

@@ -77,7 +77,7 @@ public class NotebookService {
         if (request.title() == null && request.description() == null) {
             throw new AppException(
                     ErrorCode.VALIDATION_FAILED,
-                    "Aucune modification fournie : renseignez au moins le titre ou la description.");
+                    "No changes provided: enter at least a title or a description.");
         }
         Notebook notebook = requireOwned(ownerId, notebookId);
         notebook.applyUpdate(request.title(), request.description());
@@ -131,8 +131,8 @@ public class NotebookService {
             }
             throw new ConflictException(
                     ErrorCode.DOCUMENT_LIMIT_REACHED,
-                    "Ce notebook contient deja " + maxDocumentsPerNotebook
-                            + " documents. Supprimez-en un avant d'en ajouter un autre.");
+                    "This notebook already contains " + maxDocumentsPerNotebook
+                            + " documents. Delete one before adding another.");
         }
         return reserved;
     }
@@ -157,6 +157,6 @@ public class NotebookService {
     }
 
     private static NotFoundException notebookNotFound() {
-        return new NotFoundException(ErrorCode.NOTEBOOK_NOT_FOUND, "Notebook introuvable.");
+        return new NotFoundException(ErrorCode.NOTEBOOK_NOT_FOUND, "Notebook not found.");
     }
 }

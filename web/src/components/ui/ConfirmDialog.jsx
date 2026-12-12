@@ -2,10 +2,10 @@ import Modal from './Modal.jsx'
 
 export default function ConfirmDialog({
   open,
-  title = 'Confirmer',
+  title = 'Confirm',
   description,
-  confirmLabel = 'Confirmer',
-  cancelLabel = 'Annuler',
+  confirmLabel = 'Confirm',
+  cancelLabel = 'Cancel',
   busy = false,
   onConfirm,
   onCancel,
@@ -27,7 +27,7 @@ export default function ConfirmDialog({
             onClick={onConfirm}
             disabled={busy}
           >
-            {busy ? 'Traitement…' : confirmLabel}
+            {busy ? 'Processing…' : confirmLabel}
           </button>
         </>
       }

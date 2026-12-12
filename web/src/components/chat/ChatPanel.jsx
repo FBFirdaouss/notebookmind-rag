@@ -112,7 +112,7 @@ export default function ChatPanel({ notebook }) {
         if (failed) {
           setError({
             message:
-              'Le suivi de la reponse a ete interrompu. Rechargez la conversation pour reprendre.',
+              'Answer tracking was interrupted. Reload the conversation to resume.',
           })
         }
         try {
@@ -146,7 +146,7 @@ export default function ChatPanel({ notebook }) {
         }
       } catch (caught) {
         if (loadTokenRef.current === token) {
-          setError(errorMessage(caught, 'Chargement des messages impossible.'))
+          setError(errorMessage(caught, 'Could not load messages.'))
         }
       } finally {
         if (loadTokenRef.current === token) {
@@ -177,7 +177,7 @@ export default function ChatPanel({ notebook }) {
       })
       .catch((caught) => {
         if (active) {
-          setError(errorMessage(caught, 'Chargement des conversations impossible.'))
+          setError(errorMessage(caught, 'Could not load conversations.'))
         }
       })
       .finally(() => {
@@ -233,7 +233,7 @@ export default function ChatPanel({ notebook }) {
     try {
       await createConversation()
     } catch (caught) {
-      setError(errorMessage(caught, 'Creation de la conversation impossible.'))
+      setError(errorMessage(caught, 'Could not create the conversation.'))
     }
   }
 
@@ -254,7 +254,7 @@ export default function ChatPanel({ notebook }) {
         setMessages([])
       }
     } catch (caught) {
-      setError(errorMessage(caught, 'Suppression de la conversation impossible.'))
+      setError(errorMessage(caught, 'Could not delete the conversation.'))
     } finally {
       setDeleting(false)
     }
@@ -288,7 +288,7 @@ export default function ChatPanel({ notebook }) {
         }
       }
     } catch (caught) {
-      setError(errorMessage(caught, 'Envoi de la question impossible.'))
+      setError(errorMessage(caught, 'Could not send the question.'))
       throw caught
     } finally {
       setAsking(false)
@@ -296,7 +296,7 @@ export default function ChatPanel({ notebook }) {
   }
 
   if (loadingConversations) {
-    return <PageLoader label="Chargement des conversations…" />
+    return <PageLoader label="Loading conversations…" />
   }
 
   return (
@@ -325,8 +325,8 @@ export default function ChatPanel({ notebook }) {
           {conversations.length === 0 ? (
             <EmptyState
               icon="✦"
-              title="Aucune conversation"
-              description="Creez une conversation pour interroger vos documents. Chaque reponse cite le document, la page et l’extrait utilises."
+              title="No conversations"
+              description="Create a conversation to ask your documents questions. Every answer cites the document, page and excerpt used."
               action={
                 <button
                   type="button"
@@ -334,7 +334,7 @@ export default function ChatPanel({ notebook }) {
                   onClick={handleCreate}
                   disabled={creating}
                 >
-                  {creating ? 'Creation…' : 'Nouvelle conversation'}
+                  {creating ? 'Creating…' : 'New conversation'}
                 </button>
               }
             />
@@ -346,9 +346,9 @@ export default function ChatPanel({ notebook }) {
                   <p>
                     {selectedConversation
                       ? `${selectedConversation.messageCount} messages`
-                      : 'Selectionnez une conversation'}
+                      : 'Select a conversation'}
                     {notebook.graphStatus !== 'INDEXED'
-                      ? ' · Graphe non indexe : le mode GraphRAG signalera une erreur.'
+                      ? ' · Graph not indexed: GraphRAG mode will report an error.'
                       : ''}
                   </p>
                 </div>
@@ -356,12 +356,12 @@ export default function ChatPanel({ notebook }) {
 
               <div className="chat-messages" aria-live="polite">
                 {loadingMessages ? (
-                  <PageLoader label="Chargement des messages…" />
+                  <PageLoader label="Loading messages…" />
                 ) : messages.length === 0 ? (
                   <EmptyState
                     icon="✎"
-                    title="Posez votre premiere question"
-                    description="Les reponses s’appuient exclusivement sur les passages indexes de ce notebook."
+                    title="Ask your first question"
+                    description="Answers rely exclusively on passages indexed in this notebook."
                   />
                 ) : (
                   messages.map((message) => (
@@ -384,13 +384,13 @@ export default function ChatPanel({ notebook }) {
 
       <ConfirmDialog
         open={Boolean(pendingDelete)}
-        title="Supprimer cette conversation ?"
+        title="Delete this conversation?"
         description={
           pendingDelete
-            ? `« ${truncate(pendingDelete.title, 80)} » et tous ses messages seront definitivement supprimes.`
+            ? `“${truncate(pendingDelete.title, 80)}” and all its messages will be permanently deleted.`
             : ''
         }
-        confirmLabel="Supprimer"
+        confirmLabel="Delete"
         busy={deleting}
         onConfirm={handleDelete}
         onCancel={() => setPendingDelete(null)}

@@ -72,7 +72,7 @@ export default function GraphPanel({ notebook, onNotebookChanged }) {
         }
       } catch (caught) {
         if (!silent) {
-          setError(toApiFailure(caught, 'Chargement du graphe impossible.'))
+          setError(toApiFailure(caught, 'Could not load the graph.'))
         }
       } finally {
         if (!silent) {
@@ -114,7 +114,7 @@ export default function GraphPanel({ notebook, onNotebookChanged }) {
       const result = await graphApi.search(notebook.id, query)
       setSearchResults(result.nodes || [])
     } catch (caught) {
-      setError(toApiFailure(caught, 'Recherche dans le graphe impossible.'))
+      setError(toApiFailure(caught, 'Graph search failed.'))
     } finally {
       setSearching(false)
     }
@@ -136,7 +136,7 @@ export default function GraphPanel({ notebook, onNotebookChanged }) {
       setSelectedId(result.entityId)
       setDepth(requestedDepth)
     } catch (caught) {
-      setError(toApiFailure(caught, 'Exploration du voisinage impossible.'))
+      setError(toApiFailure(caught, 'Could not explore the neighborhood.'))
     } finally {
       setViewLoading(false)
     }
@@ -165,7 +165,7 @@ export default function GraphPanel({ notebook, onNotebookChanged }) {
       setReindexOpen(false)
       onChangedRef.current?.()
     } catch (caught) {
-      setError(toApiFailure(caught, 'Reindexation du graphe impossible.'))
+      setError(toApiFailure(caught, 'Graph reindexing failed.'))
       setReindexOpen(false)
     } finally {
       setReindexing(false)
@@ -173,7 +173,7 @@ export default function GraphPanel({ notebook, onNotebookChanged }) {
   }
 
   if (loading && !graph) {
-    return <PageLoader label="Chargement du graphe…" />
+    return <PageLoader label="Loading the graph…" />
   }
 
   const status = graph?.status || notebook.graphStatus
@@ -185,7 +185,7 @@ export default function GraphPanel({ notebook, onNotebookChanged }) {
     <div className="panel graph-panel">
       <header className="panel-header">
         <div>
-          <h2>Graphe de connaissances</h2>
+          <h2>Knowledge graph</h2>
           <p>
             {nodeCount} entite{nodeCount > 1 ? 's' : ''} · {edgeCount} relation
             {edgeCount > 1 ? 's' : ''}. Le graphe est reconstruit a partir des documents
@@ -200,7 +200,7 @@ export default function GraphPanel({ notebook, onNotebookChanged }) {
             onClick={() => load()}
             disabled={loading || indexing}
           >
-            Rafraichir
+            Refresh
           </button>
           <button
             type="button"
@@ -215,7 +215,7 @@ export default function GraphPanel({ notebook, onNotebookChanged }) {
 
       {error ? (
         <ErrorBanner
-          title="Graphe de connaissances"
+          title="Knowledge graph"
           message={error.message}
           violations={error.violations}
           traceId={error.traceId}
@@ -230,9 +230,8 @@ export default function GraphPanel({ notebook, onNotebookChanged }) {
 
       {graph && graph.truncated ? (
         <div className="inline-note">
-          La vue est tronquee : {graph.nodeCount} entites et {graph.edgeCount} relations
-          existent, seules les premieres sont affichees. Utilisez la recherche pour cibler
-          une entite.
+          The view is truncated: {graph.nodeCount} entities and {graph.edgeCount} relations
+          exist, only the first ones are shown. Use search to target an entity.
         </div>
       ) : null}
 
@@ -240,18 +239,18 @@ export default function GraphPanel({ notebook, onNotebookChanged }) {
         <div className="graph-progress">
           <Spinner size="lg" />
           <div>
-            <strong>Reconstruction du graphe en cours…</strong>
+            <strong>Rebuilding the graph…</strong>
             <p>
-              L’extraction des entites et des relations s’execute en arriere-plan. Cette page
-              se rafraichit automatiquement.
+              Entity and relation extraction runs in the background. This page
+              refreshes automatically.
             </p>
           </div>
         </div>
       ) : status === 'NOT_INDEXED' ? (
         <EmptyState
           icon="◈"
-          title="Aucun graphe pour ce notebook"
-          description="Importez des documents puis lancez la reindexation. Le graphe est un index reconstructible : il ne remplace jamais le texte source."
+          title="No graph for this notebook"
+          description="Import documents then start the indexing. The graph is a rebuildable index: it never replaces the source text."
           action={
             <button
               type="button"
@@ -266,8 +265,8 @@ export default function GraphPanel({ notebook, onNotebookChanged }) {
       ) : status === 'FAILED' ? (
         <EmptyState
           icon="!"
-          title="La construction du graphe a echoue"
-          description="Verifiez la cle Gemini et les journaux du serveur, puis relancez la reindexation."
+          title="Graph construction failed"
+          description="Check the Gemini key and server logs, then restart the indexing."
           action={
             <button
               type="button"
@@ -283,7 +282,7 @@ export default function GraphPanel({ notebook, onNotebookChanged }) {
         <>
           <form className="graph-search" onSubmit={handleSearch}>
             <label className="field">
-              <span>Rechercher une entite</span>
+              <span>Search an entity</span>
               <div className="graph-search-row">
                 <input
                   type="search"
@@ -293,7 +292,7 @@ export default function GraphPanel({ notebook, onNotebookChanged }) {
                   maxLength={120}
                 />
                 <button type="submit" className="button" disabled={searching}>
-                  {searching ? 'Recherche…' : 'Rechercher'}
+                  {searching ? 'Searching…' : 'Search'}
                 </button>
               </div>
             </label>
@@ -302,7 +301,7 @@ export default function GraphPanel({ notebook, onNotebookChanged }) {
           {searchResults ? (
             searchResults.length === 0 ? (
               <div className="inline-note">
-                Aucune entite ne correspond a « {searchText.trim()} ».
+                No entity matches “{searchText.trim()}”.
               </div>
             ) : (
               <ul className="graph-search-results">
@@ -325,29 +324,29 @@ export default function GraphPanel({ notebook, onNotebookChanged }) {
               {view.kind === 'neighborhood' ? (
                 <div className="graph-stage-head">
                   <span>
-                    Voisinage de{' '}
-                    <strong>{centerName || selectedNode?.name || 'l’entite'}</strong> · profondeur{' '}
+                    Neighborhood of{' '}
+                    <strong>{centerName || selectedNode?.name || 'the entity'}</strong> · depth{' '}
                     {view.depth || depth}
                   </span>
                   <button type="button" className="button ghost small" onClick={backToOverview}>
-                    Vue d’ensemble
+                    Overview
                   </button>
                 </div>
               ) : null}
 
               {view.truncated ? (
                 <div className="inline-note small">
-                  Sous-graphe tronque par la limite de noeuds ou d’aretes.
+                  Subgraph truncated by the node or edge limit.
                 </div>
               ) : null}
 
               {viewLoading ? (
-                <PageLoader label="Exploration du voisinage…" />
+                <PageLoader label="Exploring neighborhood…" />
               ) : view.nodes.length === 0 ? (
                 <EmptyState
                   icon="◇"
-                  title="Graphe vide"
-                  description="Aucune entite n’a ete extraite. Verifiez que les documents sont prets puis relancez la reindexation."
+                  title="Empty graph"
+                  description="No entities were extracted. Check that the documents are ready, then restart the indexing."
                   action={
                     <button
                       type="button"
@@ -369,7 +368,7 @@ export default function GraphPanel({ notebook, onNotebookChanged }) {
               )}
             </div>
 
-            <aside className="graph-details" aria-label="Detail de l'entite">
+            <aside className="graph-details" aria-label="Entity details">
               {selectedNode ? (
                 <>
                   <div className="graph-details-head">
@@ -379,7 +378,7 @@ export default function GraphPanel({ notebook, onNotebookChanged }) {
                   <p className="graph-details-description">
                     {selectedNode.description
                       ? selectedNode.description
-                      : 'Aucune description fournie par l’extraction.'}
+                      : 'No description provided by the extraction.'}
                   </p>
 
                   {selectedNode.aliases?.length > 0 ? (
@@ -405,14 +404,14 @@ export default function GraphPanel({ notebook, onNotebookChanged }) {
                   </dl>
 
                   <label className="field compact">
-                    <span>Profondeur d’exploration</span>
+                    <span>Exploration depth</span>
                     <select
                       value={depth}
                       onChange={(event) => setDepth(Number(event.target.value))}
                     >
                       {DEPTHS.map((value) => (
                         <option key={value} value={value}>
-                          {value} saut{value > 1 ? 's' : ''}
+                          {value} hop{value > 1 ? 's' : ''}
                         </option>
                       ))}
                     </select>
@@ -424,7 +423,7 @@ export default function GraphPanel({ notebook, onNotebookChanged }) {
                     onClick={() => openNeighborhood(selectedNode.id, depth)}
                     disabled={viewLoading}
                   >
-                    Explorer le voisinage
+                    Explore neighborhood
                   </button>
                   {view.kind === 'neighborhood' ? (
                     <button
@@ -432,15 +431,15 @@ export default function GraphPanel({ notebook, onNotebookChanged }) {
                       className="button ghost block"
                       onClick={backToOverview}
                     >
-                      Revenir a la vue d’ensemble
+                      Back to overview
                     </button>
                   ) : null}
                 </>
               ) : (
                 <div className="graph-details-empty">
                   <p>
-                    Selectionnez une entite dans le graphe ou lancez une recherche pour voir
-                    sa description, ses alias et ses passages de preuve.
+                    Select an entity in the graph or run a search to see
+                    its description, aliases and evidence passages.
                   </p>
                 </div>
               )}
@@ -451,9 +450,9 @@ export default function GraphPanel({ notebook, onNotebookChanged }) {
 
       <ConfirmDialog
         open={reindexOpen}
-        title="Reconstruire le graphe ?"
-        description="Le graphe entier sera supprime puis reconstruit a partir des chunks indexes. Les documents et les conversations ne sont pas modifies. L’operation consomme des appels Gemini."
-        confirmLabel="Reconstruire"
+        title="Rebuild the graph?"
+        description="The entire graph will be deleted and rebuilt from the indexed chunks. Documents and conversations are not modified. This operation consumes Gemini calls."
+        confirmLabel="Rebuild"
         busy={reindexing}
         onConfirm={handleReindex}
         onCancel={() => setReindexOpen(false)}

@@ -24,10 +24,10 @@ export default function ConversationSidebar({
       </div>
 
       {loading ? (
-        <p className="muted small">Chargement…</p>
+        <p className="muted small">Loading…</p>
       ) : conversations.length === 0 ? (
         <p className="muted small">
-          Aucune conversation. Creez-en une pour poser votre premiere question.
+          No conversations. Creez-en une pour poser votre premiere question.
         </p>
       ) : (
         <ul className="conversation-list">
@@ -49,7 +49,7 @@ export default function ConversationSidebar({
               <button
                 type="button"
                 className="icon-button tiny danger-text"
-                aria-label={`Supprimer ${conversation.title}`}
+                aria-label={`Delete ${conversation.title}`}
                 onClick={() => onDelete(conversation)}
                 disabled={busy}
               >
