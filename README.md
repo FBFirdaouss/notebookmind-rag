@@ -3,12 +3,12 @@
 **Assistant pedagogique RAG + GraphRAG pour etudiants.** Importez jusqu'a 4 documents PDF/DOCX
 par notebook, interrogez-les, obtenez des reponses sourcees, et explorez le graphe des concepts.
 
-> **Statut : etape 10/12 — application mobile.** Authentification JWT, notebooks (CRUD, isolation,
+> **Statut : etape 11/12 — evaluation RAGAS.** Authentification JWT, notebooks (CRUD, isolation,
 > quota atomique de 4 documents), import documentaire (PDF/DOCX, GridFS, extraction, chunking),
 > embeddings Gemini, index ChromaDB, ingestion asynchrone, chat RAG source avec memoire, citations
 > et refus explicite, extraction et exploration du graphe, fusion hybride RRF et comparaison des
-> trois modes, application Web React puis application mobile Expo sont implementes et testes.
-> L'evaluation RAGAS arrive a l'etape suivante.
+> trois modes, applications Web et Mobile, puis l'evaluation RAGAS des trois modes sont
+> implementes et testes. Le durcissement final arrive a l'etape suivante.
 
 ---
 
@@ -99,6 +99,10 @@ npm --prefix web audit
 
 # Tests mobile (Jest : 25 tests, doctor Expo et audit inclus)
 Push-Location mobile; npm test; npx expo-doctor; npm audit; Pop-Location
+
+# Tests evaluation (pytest : 14 tests ; lance ensuite une execution complete avec le script)
+.venv-eval\Scripts\python.exe -m pytest evaluation/tests -q
+powershell -ExecutionPolicy Bypass -File .\scripts\run-evaluation.ps1
 ```
 
 > Les tests d'integration utilisent la base `notebookmind_test` et necessitent MongoDB demarre.
@@ -297,6 +301,19 @@ notebooks, import de document via le selecteur natif avec suivi d'ingestion, cha
 modes avec citations touchables, graphe en listes avec recherche et voisinage, comparaison des
 preuves). Le detail est dans [`docs/15-mobile.md`](docs/15-mobile.md).
 
+### Verifier l'evaluation RAGAS manuellement
+
+```powershell
+# MongoDB, ChromaDB et backend demarres (scripts start-mongo / start-chroma / start-backend)
+powershell -ExecutionPolicy Bypass -File .\scripts\run-evaluation.ps1
+# Sortie : evaluation/runs/<horodatage>/{results.jsonl, metrics.json, report.md}
+```
+
+Resultat attendu : les documents du corpus passent `READY`, le graphe `INDEXED`, les 8 questions
+sont posees dans les trois modes, puis RAGAS produit les scores moyens par mode et le detail par
+question. Premiere execution reelle (2026-12-12) : fidelite RAG 1.000, GraphRAG 0.875 (un refus
+propre), Hybride 0.988. Le detail est dans [`docs/16-evaluation-ragas.md`](docs/16-evaluation-ragas.md).
+
 ---
 
 ## 4. Configuration
@@ -328,7 +345,7 @@ notebookmind/
 ├── backend/          Spring Boot (monolithe modulaire, package-by-feature)
 ├── web/              React + Vite + React Router (etape 9, termine)
 ├── mobile/           Expo + React Native (etape 10, termine)
-├── evaluation/       Python + RAGAS (etape 11)
+├── evaluation/       Python + RAGAS (etape 11, termine)
 ├── docs/             architecture, modele de donnees, API, runbook
 ├── scripts/          demarrage local MongoDB / ChromaDB / backend / web / mobile
 └── .env.example
@@ -389,7 +406,7 @@ Le streaming token par token pourra etre ajoute plus tard pour le Web.
 | 8 | Hybrid Retrieval (RRF) + comparaison des modes | **Termine** |
 | 9 | Frontend Web React | **Termine** |
 | 10 | Application Mobile Expo | **Termine** |
-| 11 | Evaluation RAGAS + rapports | A faire |
+| 11 | Evaluation RAGAS + rapports | **Termine** |
 | 12 | Durcissement, documentation, demo | A faire |
 
 ---
@@ -416,4 +433,5 @@ Documentation detaillee : [`docs/01-architecture.md`](docs/01-architecture.md),
 [`docs/12-graph-rag.md`](docs/12-graph-rag.md),
 [`docs/13-hybrid-rag.md`](docs/13-hybrid-rag.md),
 [`docs/14-web-frontend.md`](docs/14-web-frontend.md),
-[`docs/15-mobile.md`](docs/15-mobile.md).
+[`docs/15-mobile.md`](docs/15-mobile.md),
+[`docs/16-evaluation-ragas.md`](docs/16-evaluation-ragas.md).

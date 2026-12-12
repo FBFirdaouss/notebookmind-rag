@@ -20,6 +20,10 @@ mobile/.env.local
 application-local.yml
 application-local.yaml
 
+# Python (evaluation)
+__pycache__/
+*.py[cod]
+
 # Données locales (MongoDB, ChromaDB, uploads)
 backend/data/
 .chroma/
