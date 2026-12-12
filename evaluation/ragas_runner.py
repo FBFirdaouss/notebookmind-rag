@@ -1,19 +1,19 @@
-"""Evaluation RAGAS d'un mode, a partir des lignes collectees par le harness.
+"""RAGAS evaluation of one mode, from the rows collected by the harness.
 
-En RAGAS 0.4.4, `evaluate()` attend des metriques historiques (`ragas.metrics`, ex.
-`Faithfulness()`) associees a un LLM et des embeddings via les wrappers LangChain ; les
-metriques `ragas.metrics.collections` (nouveau systeme BaseMetric) sont rejetees par
-`evaluate()` dans cette version. Import paresseux : les tests unitaires n'ont besoin ni du
-juge ni du reseau.
+In RAGAS 0.4.4, `evaluate()` expects the legacy metrics (`ragas.metrics`, e.g.
+`Faithfulness()`) paired with an LLM and embeddings through the LangChain wrappers;
+the `ragas.metrics.collections` metrics (new BaseMetric system) are rejected by
+`evaluate()` in this version. Lazy imports: unit tests need neither the judge
+model nor the network.
 """
 
 import warnings
 
-REFUSAL_TEXT = "Je ne sais pas, l'information n'est pas presente dans les documents."
+REFUSAL_TEXT = "I don't know; this information is not present in the documents."
 
 
 def build_samples(rows):
-    """Construit les SingleTurnSample RAGAS depuis les lignes collectees."""
+    """Build RAGAS SingleTurnSample objects from the collected rows."""
     from ragas import SingleTurnSample
 
     samples = []
@@ -35,7 +35,7 @@ def _embedding_model_name(embedding_model):
 
 
 def evaluate_mode(rows, api_key, model="gemini-3.5-flash-lite", embedding_model="gemini-embedding-001"):
-    """Lance RAGAS (fidelite, pertinence, precision et rappel de contexte) pour un mode."""
+    """Run RAGAS (faithfulness, answer relevancy, context precision/recall) for one mode."""
     from langchain_google_genai import ChatGoogleGenerativeAI, GoogleGenerativeAIEmbeddings
     from ragas import EvaluationDataset, evaluate
     from ragas.embeddings import LangchainEmbeddingsWrapper
@@ -74,7 +74,7 @@ def evaluate_mode(rows, api_key, model="gemini-3.5-flash-lite", embedding_model=
     for score in result.scores:
         cleaned = {}
         for key, value in dict(score).items():
-            if isinstance(value, float) and value != value:  # NaN -> None (JSON valide)
+            if isinstance(value, float) and value != value:  # NaN -> None (valid JSON)
                 cleaned[key] = None
             else:
                 cleaned[key] = value
