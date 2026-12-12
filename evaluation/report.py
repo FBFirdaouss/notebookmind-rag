@@ -33,7 +33,7 @@ def _fmt(value):
     return "n/a" if value is None else f"{value:.3f}"
 
 
-def render_markdown(*, mode_results, questions, backend_url, run_id, judge_model="gemini-2.5-flash"):
+def render_markdown(*, mode_results, questions, backend_url, run_id, judge_model="gemini-3.5-flash-lite"):
     """mode_results : liste de dicts {mode, scores, aggregates, rows}."""
     lines = [
         "# Rapport d'evaluation RAGAS — NotebookMind",

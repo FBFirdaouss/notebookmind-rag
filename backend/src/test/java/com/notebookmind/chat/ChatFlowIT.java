@@ -125,7 +125,7 @@ class ChatFlowIT {
         assertThat(answer.at("/sources/0/pageStart").asInt()).isBetween(1, 2);
         assertThat(answer.at("/sources/0/excerpt").asText()).isNotBlank();
         assertThat(answer.at("/sources/0/score").asDouble()).isBetween(0.0, 1.0);
-        assertThat(answer.get("model").asText()).isEqualTo("gemini-2.5-flash");
+        assertThat(answer.get("model").asText()).isEqualTo("gemini-3.5-flash-lite");
         assertThat(answer.get("promptTokens").asInt()).isEqualTo(12);
         assertThat(answer.get("completionTokens").asInt()).isEqualTo(24);
 

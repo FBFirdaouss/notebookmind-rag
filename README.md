@@ -3,12 +3,12 @@
 **Assistant pedagogique RAG + GraphRAG pour etudiants.** Importez jusqu'a 4 documents PDF/DOCX
 par notebook, interrogez-les, obtenez des reponses sourcees, et explorez le graphe des concepts.
 
-> **Statut : etape 11/12 — evaluation RAGAS.** Authentification JWT, notebooks (CRUD, isolation,
+> **Statut : etape 12/12 — projet termine.** Authentification JWT, notebooks (CRUD, isolation,
 > quota atomique de 4 documents), import documentaire (PDF/DOCX, GridFS, extraction, chunking),
 > embeddings Gemini, index ChromaDB, ingestion asynchrone, chat RAG source avec memoire, citations
 > et refus explicite, extraction et exploration du graphe, fusion hybride RRF et comparaison des
-> trois modes, applications Web et Mobile, puis l'evaluation RAGAS des trois modes sont
-> implementes et testes. Le durcissement final arrive a l'etape suivante.
+> trois modes, applications Web et Mobile, evaluation RAGAS puis durcissement final sont
+> implementes et verifies de bout en bout (voir [`docs/17-hardening-demo.md`](docs/17-hardening-demo.md)).
 
 ---
 
@@ -18,7 +18,7 @@ par notebook, interrogez-les, obtenez des reponses sourcees, et explorez le grap
 |---|---|
 | Backend | Java 21, Spring Boot 3.5.16, Spring Security, Validation, Actuator |
 | Auth | JWT access 15 min, refresh opaque rotatif 7 j (hache SHA-256), BCrypt 12 |
-| IA | LangChain4j 1.25.0, Gemini (`gemini-2.5-flash`), embeddings `gemini-embedding-001` |
+| IA | LangChain4j 1.25.0, Gemini (`gemini-3.5-flash-lite`), embeddings `gemini-embedding-001` |
 | Donnees | MongoDB 9.x (metier + graphe + GridFS), ChromaDB 1.5.9 (vecteurs) |
 | Extraction | Apache Tika 4.3.0, PDFBox 3.0.8 (pages), POI 6.0.0 (DOCX) |
 | Web | React 19 + Vite 6 + React Router DOM 7 (JavaScript), Vitest 5, CSS maison |
@@ -325,14 +325,14 @@ Toutes les valeurs sont surchargeables par variables d'environnement (voir `.env
 | Variable | Defaut | Role |
 |---|---|---|
 | `GEMINI_API_KEY` | — | Cle Gemini (chat + embeddings) |
-| `GEMINI_CHAT_MODEL` | `gemini-2.5-flash` | Modele de generation |
+| `GEMINI_CHAT_MODEL` | `gemini-3.5-flash-lite` | Modele de generation |
 | `GEMINI_EMBEDDING_MODEL` | `gemini-embedding-001` | Modele d'embeddings |
 | `GEMINI_EMBEDDING_DIMENSIONS` | `768` | Dimension des vecteurs |
 | `MONGODB_URI` | `mongodb://localhost:27017/notebookmind` | Base metier |
 | `CHROMA_URL` | `http://127.0.0.1:8000` | Serveur ChromaDB |
 | `CHROMA_TENANT` | `default_tenant` | Tenant Chroma |
 | `CHROMA_DATABASE` | `default_database` | Base Chroma |
-| `JWT_SECRET` | — | Secret HMAC (>= 32 octets) |
+| `JWT_SECRET` | — | Secret HMAC Base64 (>= 32 octets decodes ; generation : voir `.env.example`) |
 | `EVAL_API_TOKEN` | — | Jeton du service RAGAS |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:5173,http://localhost:8081` | Origines Web/Mobile |
 
@@ -407,7 +407,7 @@ Le streaming token par token pourra etre ajoute plus tard pour le Web.
 | 9 | Frontend Web React | **Termine** |
 | 10 | Application Mobile Expo | **Termine** |
 | 11 | Evaluation RAGAS + rapports | **Termine** |
-| 12 | Durcissement, documentation, demo | A faire |
+| 12 | Durcissement, documentation, demo | **Termine** |
 
 ---
 
@@ -434,4 +434,5 @@ Documentation detaillee : [`docs/01-architecture.md`](docs/01-architecture.md),
 [`docs/13-hybrid-rag.md`](docs/13-hybrid-rag.md),
 [`docs/14-web-frontend.md`](docs/14-web-frontend.md),
 [`docs/15-mobile.md`](docs/15-mobile.md),
-[`docs/16-evaluation-ragas.md`](docs/16-evaluation-ragas.md).
+[`docs/16-evaluation-ragas.md`](docs/16-evaluation-ragas.md),
+[`docs/17-hardening-demo.md`](docs/17-hardening-demo.md).

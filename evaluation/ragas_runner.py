@@ -34,7 +34,7 @@ def _embedding_model_name(embedding_model):
     return embedding_model if embedding_model.startswith("models/") else f"models/{embedding_model}"
 
 
-def evaluate_mode(rows, api_key, model="gemini-2.5-flash", embedding_model="gemini-embedding-001"):
+def evaluate_mode(rows, api_key, model="gemini-3.5-flash-lite", embedding_model="gemini-embedding-001"):
     """Lance RAGAS (fidelite, pertinence, precision et rappel de contexte) pour un mode."""
     from langchain_google_genai import ChatGoogleGenerativeAI, GoogleGenerativeAIEmbeddings
     from ragas import EvaluationDataset, evaluate

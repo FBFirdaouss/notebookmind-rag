@@ -68,7 +68,7 @@ def parse_args(argv=None):
     parser.add_argument("--out-dir", default=None)
     parser.add_argument(
         "--judge-model",
-        default=os.environ.get("GEMINI_CHAT_MODEL", "gemini-2.5-flash"),
+        default=os.environ.get("GEMINI_CHAT_MODEL", "gemini-3.5-flash-lite"),
     )
     return parser.parse_args(argv)
 
